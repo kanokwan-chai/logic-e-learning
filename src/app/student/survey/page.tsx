@@ -12,11 +12,11 @@ import { INITIAL_SURVEY_CONFIG, SurveyConfig, SurveyQuestionItem } from '@/lib/c
 import Link from 'next/link';
 
 const RATING_LABELS: Record<number, string> = {
-  5: 'มากที่สุด',
-  4: 'มาก',
+  5: 'ดีมาก',
+  4: 'ดี',
   3: 'ปานกลาง',
   2: 'น้อย',
-  1: 'น้อยที่สุด',
+  1: 'ควรปรับปรุง',
 };
 
 export default function StudentSurveyPage() {
