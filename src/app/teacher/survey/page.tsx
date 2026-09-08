@@ -55,7 +55,15 @@ export default function TeacherSurveyPage() {
     const saved = localStorage.getItem('survey_global_config');
     if (saved) {
       try {
-        setConfig(JSON.parse(saved));
+        const parsedSaved = JSON.parse(saved);
+        if (parsedSaved.title !== INITIAL_SURVEY_CONFIG.title) {
+          // If title differs from the hardcoded initial one, it means it's an old version
+          // We will forcefully upgrade it to the new PDF version.
+          setConfig(INITIAL_SURVEY_CONFIG);
+          localStorage.setItem('survey_global_config', JSON.stringify(INITIAL_SURVEY_CONFIG));
+        } else {
+          setConfig(parsedSaved);
+        }
       } catch (e) {}
     }
   }
@@ -395,6 +403,18 @@ export default function TeacherSurveyPage() {
                   </button>
                 </div>
 
+                <button
+                  onClick={() => {
+                    if (confirm('คุณต้องการรีเซ็ตแบบประเมินเป็นค่าเริ่มต้น (ตาม PDF) ใช่หรือไม่?')) {
+                      localStorage.removeItem('survey_global_config');
+                      setConfig(INITIAL_SURVEY_CONFIG);
+                      alert('รีเซ็ตแบบประเมินเป็นค่าเริ่มต้นเรียบร้อยแล้ว');
+                    }
+                  }}
+                  className="px-4 py-2.5 rounded-2xl bg-orange-50 text-orange-600 border border-orange-200 hover:bg-orange-100 font-bold text-xs transition-all shadow-soft-xs cursor-pointer active:scale-95"
+                >
+                  รีเซ็ตค่าเริ่มต้น
+                </button>
                 <button
                   onClick={() => fetchResponses(true)}
                   disabled={refreshing}
