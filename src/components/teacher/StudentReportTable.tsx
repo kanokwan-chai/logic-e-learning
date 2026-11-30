@@ -3,7 +3,7 @@ import { StudentReportItem } from '@/types';
 import { supabase } from '@/lib/supabase/client';
 import { exportToCSV } from '@/lib/exportUtils';
 import { resetStudentProgressInDB, deleteStudentFromDB } from '@/lib/supabase/db';
-import { Search, Filter, Download, FileSpreadsheet, Sparkles, TrendingUp, Loader2, RotateCcw, Trash2, AlertTriangle } from 'lucide-react';
+import { Search, Filter, FileSpreadsheet, Sparkles, Loader2, RotateCcw, Trash2 } from 'lucide-react';
 
 export default function StudentReportTable() {
   const [data, setData] = useState<StudentReportItem[]>([]);
@@ -111,148 +111,146 @@ export default function StudentReportTable() {
   };
 
   return (
-    <div className="bg-white rounded-3xl border border-slate-100 p-6 shadow-soft-sm space-y-4">
-      {/* Table Header & Controls */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-slate-100">
-        <div>
-          <h3 className="font-bold text-sm text-slate-800 flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-primary" /> รายงานผลการเรียนรู้และจัดการนักเรียน (Learning Reports & Management)
-          </h3>
-          <p className="text-xs text-slate-500 mt-0.5">
-            แสดง {filteredData.length} จาก {data.length} รายการ (สามารถกดรีเซ็ตคะแนนหรือลบข้อมูลรายบุคคลได้)
-          </p>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex items-center gap-2">
-          <button
-            onClick={handleExportCSV}
-            className="px-4 py-2.5 rounded-xl bg-success text-slate-800 font-bold text-xs hover:bg-success/80 transition-all flex items-center gap-1.5 shadow-soft-sm cursor-pointer"
-          >
-            <FileSpreadsheet className="w-4 h-4" /> Export CSV / Excel
-          </button>
-        </div>
+    <div className="bg-white border-[3px] border-black rounded-2xl shadow-[6px_6px_0_#000] overflow-hidden">
+      <div className="bg-[#00A800] border-b-[3px] border-black px-5 py-3 text-white flex flex-wrap items-center justify-between gap-2">
+        <span className="font-bold text-sm flex items-center gap-2">
+          📋 รายชื่อและคะแนนผู้เรียน ({filteredData.length}/{data.length})
+        </span>
+        <button
+          onClick={handleExportCSV}
+          className="px-4 py-1.5 rounded-xl bg-[#F8B800] hover:bg-[#FFE047] border-2 border-black text-slate-900 font-bold text-xs flex items-center gap-1.5 cursor-pointer shadow-[2px_2px_0_#000]"
+        >
+          <FileSpreadsheet className="w-4 h-4" /> Export CSV / Excel
+        </button>
       </div>
 
-      {/* Filters Bar */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        {/* Search */}
-        <div className="relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="ค้นหาชื่อ หรือ รหัสนักศึกษา..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-primary/30 font-medium"
-          />
+      <div className="p-5 sm:p-6 bg-white space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
+          <div>
+            <h3 className="font-black text-sm text-[#2D2A4A] flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-[#F59E0B]" /> ตารางคะแนนและการจัดการผู้เล่นรายบุคคล
+            </h3>
+            <p className="text-xs text-slate-500 font-bold mt-0.5">
+              แสดง {filteredData.length} จาก {data.length} รายการ (สามารถกดรีเซ็ตคะแนนหรือลบข้อมูลรายบุคคลได้)
+            </p>
+          </div>
         </div>
 
-        {/* Class Filter */}
-        <div className="relative">
-          <Filter className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-          <select
-            value={selectedClass}
-            onChange={(e) => setSelectedClass(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-primary/30 font-bold text-slate-700"
-          >
-            <option value="ทั้งหมด">ห้องเรียน: ทั้งหมด</option>
-            <option value="ปวช.1 ธดท.">ปวช.1 ธดท.</option>
-          </select>
+        {/* Filters Bar */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="ค้นหาชื่อ หรือ เลขที่..."
+              className="pixel-input w-full pl-9 pr-3 py-2 text-xs font-bold"
+            />
+          </div>
+
+          <div className="relative">
+            <Filter className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+            <select
+              value={selectedClass}
+              onChange={(e) => setSelectedClass(e.target.value)}
+              className="pixel-input w-full pl-9 pr-3 py-2 text-xs font-bold text-[#2D2A4A]"
+            >
+              <option value="ทั้งหมด">ห้องเรียน: ทั้งหมด</option>
+              <option value="ปวช.1 ธดท.">ปวช.1 ธดท.</option>
+            </select>
+          </div>
+
+          <div className="flex items-center gap-2 px-3 py-1.5 bg-[#FFFDF7] border-2 border-[#2D2A4A] rounded-lg">
+            <span className="text-xs text-[#2D2A4A] font-extrabold whitespace-nowrap">ขั้นต่ำ Post:</span>
+            <input
+              type="range"
+              min="0"
+              max="20"
+              value={minScore}
+              onChange={(e) => setMinScore(Number(e.target.value))}
+              className="w-full accent-[#6366F1] cursor-pointer"
+            />
+            <span className="text-xs font-pixel font-bold text-[#6366F1] w-6 text-right">{minScore}</span>
+          </div>
         </div>
 
-        {/* Min Score Filter */}
-        <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl">
-          <span className="text-xs text-slate-500 font-medium whitespace-nowrap">ขั้นต่ำ Post-test:</span>
-          <input
-            type="range"
-            min="0"
-            max="20"
-            value={minScore}
-            onChange={(e) => setMinScore(Number(e.target.value))}
-            className="w-full accent-primary cursor-pointer"
-          />
-          <span className="text-xs font-bold text-primary w-6 text-right">{minScore}</span>
-        </div>
-      </div>
-
-      {/* Table */}
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs border-collapse">
-          <thead>
-            <tr className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
-              <th className="p-3.5 rounded-tl-xl">เวลาที่เข้ามา</th>
-              <th className="p-3.5">รหัสนักศึกษา</th>
-              <th className="p-3.5">ชื่อ-นามสกุล</th>
-              <th className="p-3.5">ห้องเรียน</th>
-              <th className="p-3.5 text-center">ก่อนเรียน</th>
-              <th className="p-3.5 text-center">ก่อนทักษะ</th>
-              <th className="p-3.5 text-center">บทเรียนที่เรียนจบ</th>
-              <th className="p-3.5 text-center">เกม</th>
-              <th className="p-3.5 text-center">หลังเรียน</th>
-              <th className="p-3.5 text-center">หลังทักษะ</th>
-              <th className="p-3.5 text-center rounded-tr-xl">จัดการ</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {filteredData.map((item: any) => (
-              <tr key={item.id} className="hover:bg-slate-50/60 transition-colors">
-                <td className="p-3.5 text-slate-500">{item.lastLoginAt ? new Date(item.lastLoginAt).toLocaleString('th-TH') : '-'}</td>
-                <td className="p-3.5 font-mono font-bold text-slate-700">{item.student_id}</td>
-                <td className="p-3.5 font-semibold text-slate-800">{item.full_name}</td>
-                <td className="p-3.5 text-slate-600">
-                  <span className="px-2.5 py-0.5 rounded-full bg-secondary-light text-slate-700 text-[11px] font-medium">
-                    {item.class_name}
-                  </span>
-                </td>
-                <td className="p-3.5 text-center font-bold text-slate-700">{item.preKnowledge}</td>
-                <td className="p-3.5 text-center font-bold text-slate-700">{item.preSkill}</td>
-                <td className="p-3.5 text-center font-bold text-slate-700">{item.completedLessons}/5</td>
-                <td className="p-3.5 text-center font-bold text-amber-600">{item.gameScore}</td>
-                <td className="p-3.5 text-center font-bold text-primary">{item.postKnowledge}</td>
-                <td className="p-3.5 text-center font-bold text-primary">{item.postSkill}</td>
-                
-                {/* Actions Column */}
-                <td className="p-3.5 text-center">
-                  <div className="flex items-center justify-center gap-1.5">
-                    <button
-                      onClick={() => handleResetStudent(item.id, item.full_name)}
-                      disabled={processingId === item.id}
-                      className="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-[11px] font-bold transition-all flex items-center gap-1 cursor-pointer active:scale-95 disabled:opacity-50"
-                      title="รีเซ็ตคะแนนและความคืบหน้าทั้งหมดเป็น 0"
-                    >
-                      {processingId === item.id ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <RotateCcw className="w-3.5 h-3.5 text-amber-600" />
-                      )}
-                      <span>รีเซ็ต</span>
-                    </button>
-
-                    <button
-                      onClick={() => handleDeleteStudent(item.id, item.full_name)}
-                      disabled={processingId === item.id}
-                      className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition-all cursor-pointer disabled:opacity-50"
-                      title="ลบนักเรียนคนนี้ออกจากระบบ"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </td>
+        {/* Pixel Styled Table */}
+        <div className="overflow-x-auto rounded-lg border-2 border-[#2D2A4A]">
+          <table className="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr className="bg-[#EEF2FF] text-[#2D2A4A] font-extrabold border-b-2 border-[#2D2A4A]">
+                <th className="p-3">เวลาที่เข้ามา</th>
+                <th className="p-3">เลขที่</th>
+                <th className="p-3">ชื่อ-นามสกุล</th>
+                <th className="p-3">ห้องเรียน</th>
+                <th className="p-3 text-center">ก่อนเรียน</th>
+                <th className="p-3 text-center">ก่อนทักษะ</th>
+                <th className="p-3 text-center">ด่านบทเรียน</th>
+                <th className="p-3 text-center">เกม</th>
+                <th className="p-3 text-center">หลังเรียน</th>
+                <th className="p-3 text-center">หลังทักษะ</th>
+                <th className="p-3 text-center">จัดการ</th>
               </tr>
-            ))}
+            </thead>
+            <tbody className="divide-y divide-slate-200">
+              {filteredData.map((item: any) => (
+                <tr key={item.id} className="hover:bg-[#FFFDF7] transition-colors">
+                  <td className="p-3 text-slate-500 font-bold">{item.lastLoginAt ? new Date(item.lastLoginAt).toLocaleString('th-TH') : '-'}</td>
+                  <td className="p-3 font-pixel font-bold text-[#2D2A4A]">{item.student_id}</td>
+                  <td className="p-3 font-extrabold text-[#2D2A4A]">{item.full_name}</td>
+                  <td className="p-3">
+                    <span className="px-2 py-0.5 rounded bg-[#FEF3C7] border border-[#2D2A4A] text-[#2D2A4A] text-[10px] font-extrabold">
+                      {item.class_name}
+                    </span>
+                  </td>
+                  <td className="p-3 text-center font-pixel font-bold text-slate-700">{item.preKnowledge}</td>
+                  <td className="p-3 text-center font-pixel font-bold text-slate-700">{item.preSkill}</td>
+                  <td className="p-3 text-center font-pixel font-bold text-[#065F46]">{item.completedLessons}/5</td>
+                  <td className="p-3 text-center font-pixel font-bold text-[#D97706]">{item.gameScore}</td>
+                  <td className="p-3 text-center font-pixel font-bold text-[#6366F1]">{item.postKnowledge}</td>
+                  <td className="p-3 text-center font-pixel font-bold text-[#EC4899]">{item.postSkill}</td>
+                  
+                  <td className="p-3 text-center">
+                    <div className="flex items-center justify-center gap-1.5">
+                      <button
+                        onClick={() => handleResetStudent(item.id, item.full_name)}
+                        disabled={processingId === item.id}
+                        className="px-2.5 py-1 rounded bg-[#FEF3C7] hover:bg-[#FDE68A] border border-[#2D2A4A] text-[#2D2A4A] text-[11px] font-extrabold flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                        title="รีเซ็ตคะแนนและความคืบหน้าทั้งหมดเป็น 0"
+                      >
+                        {processingId === item.id ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <RotateCcw className="w-3.5 h-3.5" />
+                        )}
+                        <span>รีเซ็ต</span>
+                      </button>
 
-            {filteredData.length === 0 && (
-              <tr>
-                <td colSpan={11} className="p-8 text-center text-slate-400 text-xs">
-                  {loading ? 'กำลังโหลดข้อมูลนักเรียน...' : 'ไม่พบข้อมูลนักเรียนตรงตามเงื่อนไขการค้นหา'}
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+                      <button
+                        onClick={() => handleDeleteStudent(item.id, item.full_name)}
+                        disabled={processingId === item.id}
+                        className="p-1.5 rounded bg-[#FFE4E6] hover:bg-rose-200 border border-[#2D2A4A] text-[#BE123C] cursor-pointer disabled:opacity-50"
+                        title="ลบนักเรียนคนนี้ออกจากระบบ"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+
+              {filteredData.length === 0 && (
+                <tr>
+                  <td colSpan={11} className="p-8 text-center text-slate-400 font-bold text-xs">
+                    {loading ? 'กำลังโหลดข้อมูลนักเรียน...' : 'ไม่พบข้อมูลนักเรียนตรงตามเงื่อนไขการค้นหา'}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );
 }
-

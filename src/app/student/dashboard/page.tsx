@@ -12,17 +12,28 @@ import {
   BookOpen,
   Gamepad2,
   FileCheck2,
-  CheckCircle2,
-  Clock,
-  Sparkles,
-  ArrowRight,
   Target,
   FileBadge,
   Loader2,
-  Lock
+  Lock,
 } from 'lucide-react';
-import { WeeklyActivityChart } from '@/components/teacher/AnalyticsCharts';
 import LockedAlertModal from '@/components/ui/LockedAlertModal';
+import {
+  QuestionBlock,
+  BrickBlock,
+  MarioPipe,
+  SuperMushroom,
+  MarioStar,
+  MarioCloud,
+  MarioTopHUD,
+  MarioGroundStrip,
+  MarioHero,
+} from '@/components/ui/MarioSprites';
+import {
+  playCoinSound,
+  playJumpSound,
+  playBumpSound,
+} from '@/lib/sound/marioSound';
 
 export default function StudentDashboardPage() {
   const [displayName, setDisplayName] = useState('');
@@ -31,7 +42,9 @@ export default function StudentDashboardPage() {
   const [avatarUrl, setAvatarUrl] = useState('');
   const [showLockedAlert, setShowLockedAlert] = useState(false);
   const [isUserLoading, setIsUserLoading] = useState(true);
-  
+  const [coins, setCoins] = useState(5);
+  const [score, setScore] = useState(500);
+
   const { isHydrated } = useStudentAuth();
   const { completedLessons, preKnowledgeResult, preSkillResult, postKnowledgeResult, postSkillResult, gameResult } = useLearningStore();
   const [dbData, setDbData] = useState<DashboardStudentData | null>(null);
@@ -40,32 +53,56 @@ export default function StudentDashboardPage() {
   const publishedLessons = allLessons.filter((l) => l.published);
 
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setCoins(Number(localStorage.getItem('mario_coins') || '5'));
+      setScore(Number(localStorage.getItem('mario_score') || '500'));
+    }
+
     async function loadUser() {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      const name = user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'นักเรียน';
-      setDisplayName(name);
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) {
+          setIsUserLoading(false);
+          return;
+        }
+        const name = user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'นักเรียน';
+        setDisplayName(name);
 
-      const { data: student } = await supabase
-        .from('students')
-        .select('number, class_name')
-        .eq('id', user.id)
-        .single();
+        const { data: student } = await supabase
+          .from('students')
+          .select('number, class_name')
+          .eq('id', user.id)
+          .single();
 
-      if (student) {
-        setClassName(student.class_name);
-        setSeatNumber(String(student.number));
+        if (student) {
+          setClassName(student.class_name);
+          setSeatNumber(String(student.number));
+        }
+
+        setAvatarUrl(user.user_metadata?.custom_avatar || user.user_metadata?.avatar_url || user.user_metadata?.picture || '/images/logic-avatar.jpg?v=mario');
+
+        const data = await fetchStudentDashboardData(user.id);
+        setDbData(data);
+      } catch {
+        // Offline / Paused Supabase fallback so dashboard still loads immediately!
       }
-
-      setAvatarUrl(user.user_metadata?.custom_avatar || user.user_metadata?.avatar_url || user.user_metadata?.picture || '/images/student-avatar.jpg');
-
-      const data = await fetchStudentDashboardData(user.id);
-      setDbData(data);
-
       setIsUserLoading(false);
     }
     loadUser();
   }, []);
+
+  const addCoin = (amount = 1, pts = 100) => {
+    setCoins((prev) => {
+      const next = prev + amount;
+      localStorage.setItem('mario_coins', String(next));
+      return next;
+    });
+    setScore((prev) => {
+      const next = prev + pts;
+      localStorage.setItem('mario_score', String(next));
+      return next;
+    });
+  };
 
   const preKnowledgeScore = dbData?.preKnowledgeScore ?? preKnowledgeResult?.score ?? null;
   const preSkillScore = dbData?.preSkillScore ?? preSkillResult?.score ?? null;
@@ -73,10 +110,6 @@ export default function StudentDashboardPage() {
   const postSkillScore = dbData?.postSkillScore ?? postSkillResult?.score ?? null;
   const gameScore = dbData?.gameScore ?? gameResult?.score ?? null;
   const currentCompletedLessons = dbData?.completedLessons?.length ? dbData.completedLessons : completedLessons;
-
-  const completionPercent = publishedLessons.length > 0
-    ? Math.round((currentCompletedLessons.filter((id: string) => publishedLessons.some((l) => l.id === id)).length / publishedLessons.length) * 100)
-    : 0;
 
   const totalTimeSpent = dbData?.totalMinutes ? dbData.totalMinutes * 60 : useLearningStore.getState().totalStudyTimeSec;
 
@@ -97,264 +130,306 @@ export default function StudentDashboardPage() {
 
   const completedQuestsCount = quests.filter((q) => q.isDone).length;
   const isAllQuestsDone = completedQuestsCount === quests.length;
+  const expPercent = Math.round((completedQuestsCount / quests.length) * 100);
 
   if (!isHydrated || isUserLoading) {
     return (
-      <div className="min-h-[calc(100vh-80px)] bg-[#F8FAFC] font-sans md:flex md:h-[calc(100vh-80px)] md:overflow-hidden">
+      <div className="min-h-[calc(100vh-84px)] my-2 border-4 border-black rounded-xl overflow-hidden shadow-[6px_6px_0_#000] md:flex md:h-[calc(100vh-96px)]">
         <StudentSidebar />
-        <div className="flex-1 flex flex-col items-center justify-center min-h-[60vh] gap-4">
-          <Loader2 className="w-10 h-10 animate-spin text-[#4285F4]" />
-          <p className="text-sm font-bold text-slate-500">กำลังโหลดข้อมูลแดชบอร์ด...</p>
+        <div className="flex-1 flex flex-col items-center justify-center min-h-[60vh] gap-4 bg-[#5C94FC]">
+          <Loader2 className="w-10 h-10 animate-spin text-[#F8B800]" />
+          <p className="text-sm font-arcade text-white drop-shadow-[2px_2px_0_#000]">LOADING WORLD 1...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-[calc(100vh-80px)] bg-[#F8FAFC] font-sans md:flex md:h-[calc(100vh-80px)] md:overflow-hidden">
+    <div className="min-h-[calc(100vh-84px)] my-2 border-4 border-black rounded-xl overflow-hidden shadow-[6px_6px_0_#000] md:flex md:h-[calc(100vh-96px)]">
       <StudentSidebar />
 
-      <div className="flex-1 flex flex-col md:h-full overflow-hidden">
+      <div className="flex-1 flex flex-col md:h-full overflow-y-auto bg-[#5C94FC] relative">
+        {/* Top Mario HUD */}
+        <div className="sticky top-0 z-30">
+          <MarioTopHUD
+            world={`1-${completedQuestsCount + 1}`}
+            coins={coins}
+            score={score}
+            onAddCoin={() => addCoin(1, 100)}
+          />
+        </div>
 
-        {/* Main Content Scrollable Area */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
-          <div className="max-w-7xl mx-auto space-y-8">
-            
-            {/* Banner Header (Full Width) */}
-            <div className="bg-[#4285F4] rounded-[2rem] p-8 md:p-10 text-white relative overflow-hidden shadow-[0_10px_40px_rgba(66,133,244,0.2)] flex flex-col md:flex-row justify-between items-center">
-              <div className="absolute top-10 right-20 w-40 h-24 bg-white/20 rounded-full blur-2xl pointer-events-none"></div>
-              
-              {/* Text and Progress */}
-              <div className="relative z-10 w-full md:w-[60%] space-y-5">
-                <span className="inline-block bg-white/20 backdrop-blur-md border border-white/30 text-white px-4 py-1.5 rounded-full text-xs font-bold shadow-sm tracking-wide">
-                  ✨ แดชบอร์ดนักเรียน
-                </span>
-                <h1 className="text-3xl md:text-[2.75rem] lg:text-5xl font-black leading-relaxed tracking-wide drop-shadow-sm">
-                  บทเรียนตรรกศาสตร์
-                </h1>
-                <p className="text-sm md:text-base text-blue-50/90 font-medium leading-relaxed max-w-lg tracking-wide">
-                  ตรวจสอบความคืบหน้า คะแนนแบบทดสอบ และเข้าเรียนบทเรียนต่างๆ ได้จากหน้านี้
-                </p>
-                
-                <div className="flex flex-wrap items-center gap-3 pt-2">
-                  <Link
-                    href={!isPreTestsDone ? '/student/tests/pre_knowledge' : !isAllLessonsCompleted ? '/student/lessons' : '/student/game'}
-                    className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white text-blue-600 hover:bg-blue-50 font-black text-sm shadow-lg hover:scale-105 transition-all"
-                  >
-                    {!isPreTestsDone ? (
-                      <><FileCheck2 className="w-5 h-5 text-blue-600" /> เริ่มทำ Pre-test 📝</>
-                    ) : !isAllLessonsCompleted ? (
-                      <><BookOpen className="w-5 h-5 text-blue-600" /> เข้าสู่บทเรียน 📖</>
-                    ) : (
-                      <><Gamepad2 className="w-5 h-5 text-purple-600" /> เข้าเล่น Digital Board Game 🎮</>
-                    )}
-                  </Link>
-                  <Link
-                    href="/student/lessons"
-                    className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-white/20 hover:bg-white/30 backdrop-blur-md border border-white/40 text-white font-bold text-sm shadow-sm transition-all"
-                  >
-                    <BookOpen className="w-5 h-5" /> ดูบทเรียน 📖
-                  </Link>
-                </div>
-              </div>
+        {/* Sky Clouds */}
+        <div className="pointer-events-none select-none">
+          <div className="absolute top-20 left-10 opacity-90 animate-pixel-float">
+            <MarioCloud className="w-24 h-12" />
+          </div>
+          <div className="absolute top-28 right-12 opacity-90 animate-pixel-float" style={{ animationDelay: '500ms' }}>
+            <MarioCloud className="w-28 h-14" />
+          </div>
+        </div>
 
-              {/* 3D Student Character Image */}
-              <div className="relative z-10 w-48 h-48 md:w-64 md:h-64 mt-8 md:mt-0 transform hover:scale-105 transition-transform duration-300 shrink-0">
-                <div className="w-full h-full rounded-full overflow-hidden shadow-2xl border-4 border-white/30 backdrop-blur-sm bg-white/10">
-                  <img src="/images/logic-avatar.jpg" alt="Logic Detective Avatar" className="w-full h-full object-cover" />
-                </div>
+        <div className="relative z-10 flex-1 p-4 sm:p-6 lg:p-8">
+          <div className="max-w-7xl mx-auto space-y-7">
+
+            {/* Interactive Floating [ ? ] Blocks */}
+            <div className="flex flex-col items-center gap-1.5">
+              <div className="flex items-center justify-center gap-1.5">
+                <BrickBlock size="sm" />
+                <QuestionBlock size="sm" onCoin={() => addCoin(1, 100)} />
+                <BrickBlock size="sm" />
+                <QuestionBlock size="sm" onCoin={() => addCoin(1, 100)} />
+                <BrickBlock size="sm" />
               </div>
+              <span className="px-3 py-0.5 rounded bg-black/70 text-[#FFD93D] text-[11px] font-bold">
+                👆 กดโหม่งบล็อก [ ? ] เพื่อเก็บเหรียญฟังเสียงมาริโอ้!
+              </span>
             </div>
 
-            <div className="flex flex-col xl:flex-row gap-8">
-              
-              {/* Center Column */}
-              <div className="flex-1 space-y-8">
-                
-              {/* Tabs */}
-              <div className="flex items-center gap-8 border-b border-slate-200 px-4">
-                <Link href="/student/dashboard" className="pb-4 font-bold text-[#4285F4] border-b-2 border-[#4285F4] flex items-center gap-2">
-                  <BookOpen className="w-4 h-4" /> สรุปผล
-                </Link>
-                <Link href="/student/tests/pre_knowledge" className="pb-4 font-bold text-slate-400 hover:text-[#4285F4] flex items-center gap-2 transition-colors">
-                  <FileCheck2 className="w-4 h-4" /> แบบทดสอบ
-                </Link>
-                <Link href="/student/game" className="pb-4 font-bold text-slate-400 hover:text-[#4285F4] flex items-center gap-2 transition-colors">
-                  <Gamepad2 className="w-4 h-4" /> เกม
-                </Link>
-                <Link href="/student/badges" className="pb-4 font-bold text-slate-400 hover:text-[#4285F4] flex items-center gap-2 transition-colors">
-                  <Target className="w-4 h-4" /> ภารกิจ
-                </Link>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <div className="w-2 h-2 rounded-full bg-[#4285F4]"></div>
-                <h3 className="font-bold text-slate-800 text-lg">สถิติการเรียนรู้ทั้ง 5 ด้าน</h3>
-              </div>
-
-              {/* Stats Grid — แยกความรู้/ทักษะ */}
-              <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
-
-                {/* Pre ความรู้: Green */}
-                <Link href="/student/tests/pre_knowledge" className="bg-[#F0FDF4] border border-[#DCFCE7] rounded-3xl p-3 sm:p-4 flex flex-col items-center text-center shadow-sm hover:-translate-y-1 transition-transform cursor-pointer group">
-                  <div className="w-12 h-12 rounded-full bg-white text-[#16A34A] text-2xl flex items-center justify-center shadow-sm mb-2 group-hover:scale-110 transition-transform">📝</div>
-                  <h4 className="font-bold text-[#16A34A] text-xs mb-0.5">Pre — ความรู้</h4>
-                  <p className="text-[9px] text-slate-500 font-medium mb-2">ก่อนเรียน (Knowledge)</p>
-                  <div className="bg-white px-2 py-1.5 rounded-lg text-[#16A34A] font-black text-xs w-full border border-[#DCFCE7]">
-                    {preKnowledgeScore !== null ? `${preKnowledgeScore}/20` : '—'}
+            {/* Super Mario Hero Signboard — Crisp White Inner Card for Easy Reading */}
+            <div className="bg-[#E52521] border-4 border-black rounded-2xl p-2.5 sm:p-3.5 shadow-[inset_0_4px_0_#FF7370,6px_6px_0_#000]">
+              <div className="bg-[#FFFDF9] border-[3px] border-black rounded-xl p-6 sm:p-8 flex flex-col md:flex-row justify-between items-center gap-6">
+                <div className="w-full md:w-[64%] space-y-4">
+                  <div className="inline-flex items-center gap-2 bg-[#FEF08A] text-slate-900 border-2 border-black px-3.5 py-1 rounded-full text-xs sm:text-sm font-bold">
+                    <SuperMushroom className="w-4 h-4" />
+                    <span>ผู้เล่น: {displayName || 'นักผจญภัย'}</span>
+                    {seatNumber && <span>• เลขที่ {seatNumber}</span>}
+                    {className && <span>({className})</span>}
                   </div>
-                </Link>
 
-                {/* Pre ทักษะ: Teal */}
-                <Link href="/student/tests/pre_skill" className="bg-[#F0FDFA] border border-[#CCFBF1] rounded-3xl p-3 sm:p-4 flex flex-col items-center text-center shadow-sm hover:-translate-y-1 transition-transform cursor-pointer group">
-                  <div className="w-12 h-12 rounded-full bg-white text-[#0D9488] text-2xl flex items-center justify-center shadow-sm mb-2 group-hover:scale-110 transition-transform">✏️</div>
-                  <h4 className="font-bold text-[#0D9488] text-xs mb-0.5">Pre — ทักษะ</h4>
-                  <p className="text-[9px] text-slate-500 font-medium mb-2">ก่อนเรียน (Skill)</p>
-                  <div className="bg-white px-2 py-1.5 rounded-lg text-[#0D9488] font-black text-xs w-full border border-[#CCFBF1]">
-                    {preSkillScore !== null ? `${preSkillScore}/20` : '—'}
+                  <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 leading-tight">
+                    Logic <span className="text-[#E52521]">E-Learning</span> ★ แดชบอร์ดนักเรียน
+                  </h1>
+
+                  <p className="text-sm sm:text-base text-slate-600 font-medium leading-relaxed max-w-lg">
+                    ตะลุยเควสเก็บดาวให้ครบทั้ง 7 ด่าน สะสมเหรียญคะแนนและคว้าธงปลดล็อกเกียรติบัตร!
+                  </p>
+
+                  {/* Mario Star Power Meter */}
+                  <div className="max-w-md bg-slate-900 p-3 rounded-xl border-[3px] border-black text-white">
+                    <div className="flex items-center justify-between text-xs font-bold mb-1.5">
+                      <span className="text-[#FFD93D] flex items-center gap-1.5">
+                        <MarioStar className="w-4 h-4" /> ความคืบหน้าภารกิจ (STAR POWER)
+                      </span>
+                      <span className="text-[#80D010]">{completedQuestsCount}/{quests.length} ({expPercent}%)</span>
+                    </div>
+                    <div className="w-full h-3.5 bg-slate-700 border border-white/40 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-gradient-to-r from-[#80D010] to-[#F8B800] transition-all duration-300"
+                        style={{ width: `${Math.max(expPercent, 8)}%` }}
+                      />
+                    </div>
                   </div>
-                </Link>
 
-                {/* Post ความรู้: Orange */}
-                <Link href="/student/tests/post_knowledge" className="bg-[#FFF7ED] border border-[#FFEDD5] rounded-3xl p-3 sm:p-4 flex flex-col items-center text-center shadow-sm hover:-translate-y-1 transition-transform cursor-pointer group">
-                  <div className="w-12 h-12 rounded-full bg-white text-[#EA580C] text-2xl flex items-center justify-center shadow-sm mb-2 group-hover:scale-110 transition-transform">🏆</div>
-                  <h4 className="font-bold text-[#EA580C] text-xs mb-0.5">Post — ความรู้</h4>
-                  <p className="text-[9px] text-slate-500 font-medium mb-2">หลังเรียน (Knowledge)</p>
-                  <div className="bg-white px-2 py-1.5 rounded-lg text-[#EA580C] font-black text-xs w-full border border-[#FFEDD5]">
-                    {postKnowledgeScore !== null ? `${postKnowledgeScore}/20` : '—'}
-                  </div>
-                </Link>
-
-                {/* Post ทักษะ: Rose */}
-                <Link href="/student/tests/post_skill" className="bg-[#FFF1F2] border border-[#FFE4E6] rounded-3xl p-3 sm:p-4 flex flex-col items-center text-center shadow-sm hover:-translate-y-1 transition-transform cursor-pointer group">
-                  <div className="w-12 h-12 rounded-full bg-white text-[#E11D48] text-2xl flex items-center justify-center shadow-sm mb-2 group-hover:scale-110 transition-transform">🎯</div>
-                  <h4 className="font-bold text-[#E11D48] text-xs mb-0.5">Post — ทักษะ</h4>
-                  <p className="text-[9px] text-slate-500 font-medium mb-2">หลังเรียน (Skill)</p>
-                  <div className="bg-white px-2 py-1.5 rounded-lg text-[#E11D48] font-black text-xs w-full border border-[#FFE4E6]">
-                    {postSkillScore !== null ? `${postSkillScore}/20` : '—'}
-                  </div>
-                </Link>
-
-                {/* Game: Purple */}
-                <Link 
-                  href="/student/game" 
-                  className="bg-[#FAF5FF] border border-[#F3E8FF] rounded-3xl p-3 sm:p-4 flex flex-col items-center text-center shadow-sm hover:-translate-y-1 transition-transform cursor-pointer group"
-                >
-                  <div className="w-12 h-12 rounded-full bg-white text-[#9333EA] text-2xl flex items-center justify-center shadow-sm mb-2 group-hover:scale-110 transition-transform">🎮</div>
-                  <h4 className="font-bold text-[#9333EA] text-xs mb-0.5">บอร์ดเกม</h4>
-                  <p className="text-[9px] text-slate-500 font-medium mb-2">แต้มจากการเล่น</p>
-                  <div className="bg-white px-2 py-1.5 rounded-lg text-[#9333EA] font-black text-xs w-full border border-[#F3E8FF]">
-                    {gameScore !== null ? `${gameScore}` : '—'}
-                  </div>
-                </Link>
-
-                {/* Time + Quests combined: Blue */}
-                <Link href="/student/badges" className="bg-[#EFF6FF] border border-[#DBEAFE] rounded-3xl p-3 sm:p-4 flex flex-col items-center text-center shadow-sm hover:-translate-y-1 transition-transform cursor-pointer group">
-                  <div className="w-12 h-12 rounded-full bg-white text-[#2563EB] text-2xl flex items-center justify-center shadow-sm mb-2 group-hover:scale-110 transition-transform">⏳</div>
-                  <h4 className="font-bold text-[#2563EB] text-xs mb-0.5">เวลา / เควส</h4>
-                  <p className="text-[9px] text-slate-500 font-medium mb-2">เวลาสะสม / ภารกิจ</p>
-                  <div className="bg-white px-2 py-1.5 rounded-lg text-[#2563EB] font-black text-xs w-full border border-[#DBEAFE]">
-                    {Math.floor(totalTimeSpent / 60)} นาที · {dbData?.questsCompleted ?? completedQuestsCount}/{quests.length}
-                  </div>
-                </Link>
-
-              </div>
-
-              {/* Bottom Section similar to "ตัวอย่างสถานการณ์" */}
-              <div className="bg-white border border-[#DBEAFE] rounded-[2rem] p-6 shadow-sm flex items-start gap-6 relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-[#EFF6FF] rounded-bl-full -mr-8 -mt-8"></div>
-                <div className="w-12 h-12 bg-[#EFF6FF] rounded-2xl flex items-center justify-center text-[#2563EB] shrink-0 border border-[#DBEAFE]">
-                  <Target className="w-6 h-6" />
-                </div>
-                <div className="relative z-10">
-                  <h4 className="font-bold text-[#2563EB] text-sm mb-2">ภารกิจต่อไปของคุณ</h4>
-                  <p className="text-slate-700 font-black text-lg mb-1">"{quests.find(q => !q.isDone && !q.isLocked)?.title || 'เรียนจบครบทุกภารกิจแล้ว!🎉'}"</p>
-                  <div className="flex items-center gap-6 mt-4">
-                    <span className="text-xs font-bold text-slate-500"><span className="text-[#2563EB]">สถานะ:</span> {isAllQuestsDone ? 'สำเร็จ' : 'กำลังดำเนินการ'}</span>
-                    <span className="text-xs font-bold text-slate-500"><span className="text-[#2563EB]">เป้าหมาย:</span> ปลดล็อกเกียรติบัตร</span>
+                  {/* Mario Action Pipe Buttons */}
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                    <Link
+                      href={!isPreTestsDone ? '/student/tests/pre_knowledge' : !isAllLessonsCompleted ? '/student/lessons' : '/student/game'}
+                      onClick={() => playJumpSound()}
+                      className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl bg-[#00A800] hover:bg-[#14C414] border-[3px] border-black shadow-[inset_0_3px_0_#80D010,4px_4px_0_#000] active:translate-y-0.5 text-white font-bold text-sm"
+                    >
+                      <MarioPipe className="w-5 h-6" />
+                      {!isPreTestsDone ? (
+                        <>มุดท่อไปทำ Pre-test 📝</>
+                      ) : !isAllLessonsCompleted ? (
+                        <>ลุยด่านบทเรียนต่อ 📖</>
+                      ) : (
+                        <>เข้าเล่น Board Game 🎮</>
+                      )}
+                    </Link>
+                    <Link
+                      href="/student/lessons?preview=1"
+                      onClick={() => playCoinSound()}
+                      className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl bg-[#F8B800] hover:bg-[#FFE047] border-[3px] border-black shadow-[inset_3px_3px_0_#FFE878,4px_4px_0_#000] active:translate-y-0.5 text-slate-900 font-bold text-sm"
+                    >
+                      🍄 ดูด่านบทเรียน (Mario Map)
+                    </Link>
                   </div>
                 </div>
-                {/* Placeholder for small icon bottom right */}
-                <div className="absolute bottom-4 right-8 text-4xl opacity-80">🎯</div>
-              </div>
-            </div>
 
-            {/* Right Column */}
-            <div className="w-full xl:w-[320px] shrink-0 space-y-6">
-              
-              {/* Lessons List (หัวข้อบทเรียน) */}
-              <div className="bg-white rounded-[2rem] p-6 shadow-sm border border-slate-100">
-                <h3 className="text-sm font-bold text-slate-800 mb-4">หัวข้อบทเรียน</h3>
-                <div className="space-y-1">
-                  {loading ? (
-                    <div className="flex justify-center p-4"><Loader2 className="w-5 h-5 animate-spin text-slate-300" /></div>
-                  ) : publishedLessons.map((les, index) => {
-                    const isCompleted = completedLessons.includes(les.id);
-                    const isLocked = quests[2].isLocked;
-                    return (
-                      <Link
-                        key={les.id}
-                        href={isLocked ? '#' : `/student/lessons/${les.id}`}
-                        onClick={(e) => { if (isLocked) { e.preventDefault(); setShowLockedAlert(true); } }}
-                        className={`flex items-center justify-between p-3 rounded-xl transition-colors ${isCompleted ? 'bg-white' : isLocked ? 'bg-white' : 'bg-blue-50/50'}`}
-                      >
-                        <div className="flex items-center gap-3">
-                          <span className={`w-5 h-5 rounded-md flex items-center justify-center text-[10px] border ${isCompleted ? 'bg-[#16A34A] text-white border-[#16A34A]' : isLocked ? 'bg-white border-slate-200 text-slate-400' : 'bg-white border-[#4285F4] text-[#4285F4]'}`}>
-                            {isCompleted ? '✓' : isLocked ? <Lock className="w-2.5 h-2.5" /> : <div className="w-1.5 h-1.5 rounded-full bg-[#4285F4]"></div>}
-                          </span>
-                          <span className={`text-xs font-bold ${isCompleted ? 'text-slate-600' : isLocked ? 'text-slate-400' : 'text-[#4285F4]'}`}>{index + 1}. {les.title}</span>
-                        </div>
-                        {!isLocked && !isCompleted && <div className="w-5 h-5 rounded-full bg-[#4285F4] text-white flex items-center justify-center text-[10px]">▶</div>}
-                        {isCompleted && <div className="w-5 h-5 rounded-full bg-[#16A34A] text-white flex items-center justify-center text-[10px]">✓</div>}
-                        {isLocked && <Lock className="w-3.5 h-3.5 text-slate-300" />}
-                      </Link>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Recommended Activities (กิจกรรมแนะนำ) */}
-              {/* Recommended Activities (กิจกรรมแนะนำ) */}
-              <div className="bg-white rounded-[2rem] p-6 shadow-sm border border-slate-100">
-                <div className="flex justify-between items-center mb-4">
-                  <h3 className="text-sm font-bold text-slate-800">กิจกรรมแนะนำ</h3>
-                  <span className="text-[10px] bg-amber-100 text-amber-700 font-bold px-2 py-1 rounded-md flex items-center gap-1">
-                    <Sparkles className="w-3 h-3" /> แนะนำ
+                {/* Player Character Frame */}
+                <div className="relative w-36 h-36 sm:w-44 sm:h-44 shrink-0">
+                  <div className="w-full h-full rounded-2xl overflow-hidden border-[3px] border-black shadow-[5px_5px_0_#000] bg-[#FEF08A] p-1.5">
+                    <img
+                      src={avatarUrl || '/images/logic-avatar.jpg?v=mario'}
+                      onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/images/logic-avatar.jpg?v=mario'; }}
+                      alt="Player 1"
+                      className="w-full h-full object-cover rounded-xl border-2 border-black"
+                    />
+                  </div>
+                  <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 bg-[#80D010] text-slate-900 border-2 border-black shadow-[2px_2px_0_#000] px-3 py-0.5 rounded-full font-bold text-xs whitespace-nowrap">
+                    ★ PLAYER 1
                   </span>
                 </div>
-                <div className="space-y-3">
-                  <Link href="/student/certificate" className="flex items-center gap-3 p-3 rounded-xl border border-slate-100 hover:border-blue-200 hover:bg-blue-50/50 transition-all group">
-                    <div className="w-10 h-10 rounded-full bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
-                      <FileBadge className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-bold text-slate-800 group-hover:text-[#2563EB]">รับเกียรติบัตร</p>
-                      <p className="text-[10px] text-slate-500 mt-0.5">{isAllQuestsDone ? 'ปลดล็อกแล้ว' : `ต้องการ ${completedQuestsCount}/${quests.length} เควส`}</p>
-                    </div>
+              </div>
+            </div>
+
+            <div className="flex flex-col xl:flex-row gap-7">
+              {/* Center Column */}
+              <div className="flex-1 space-y-6">
+                {/* Mario Block Tabs */}
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <Link href="/student/dashboard" onClick={() => playCoinSound()} className="px-4 py-2 rounded-lg bg-[#F8B800] border-[3px] border-black shadow-[3px_3px_0_#000] font-extrabold text-xs text-black flex items-center gap-1.5">
+                    <BookOpen className="w-4 h-4" /> สรุปผลผู้เล่น
                   </Link>
-                  <Link 
-                    href="/student/game" 
-                    className="flex items-center gap-3 p-3 rounded-xl border border-slate-100 hover:border-purple-200 hover:bg-purple-50/50 transition-all group"
-                  >
-                    <div className="w-10 h-10 rounded-full bg-[#FAF5FF] text-[#9333EA] flex items-center justify-center shrink-0">
-                      <Gamepad2 className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-bold text-slate-800 group-hover:text-[#9333EA]">บอร์ดเกม</p>
-                      <p className="text-[10px] text-slate-500 mt-0.5">ทดสอบความเข้าใจของคุณ! (เล่นในบทเรียน)</p>
-                    </div>
+                  <Link href="/student/lessons?preview=1" onClick={() => playCoinSound()} className="px-4 py-2 rounded-lg bg-[#00A800] border-[3px] border-black shadow-[3px_3px_0_#000] font-extrabold text-xs text-white flex items-center gap-1.5">
+                    🍄 ด่านบทเรียน
                   </Link>
+                  <Link href="/student/tests/pre_knowledge" onClick={() => playCoinSound()} className="px-4 py-2 rounded-lg bg-[#FFF8E7] hover:bg-[#FFD93D] border-[3px] border-black shadow-[3px_3px_0_#000] font-extrabold text-xs text-black flex items-center gap-1.5">
+                    <FileCheck2 className="w-4 h-4 text-[#E52521]" /> แบบทดสอบ
+                  </Link>
+                  <Link href="/student/badges" onClick={() => playCoinSound()} className="px-4 py-2 rounded-lg bg-[#FFF8E7] hover:bg-[#FFD93D] border-[3px] border-black shadow-[3px_3px_0_#000] font-extrabold text-xs text-black flex items-center gap-1.5">
+                    <Target className="w-4 h-4 text-[#C84C0C]" /> ตราสะสม
+                  </Link>
+                </div>
+
+                {/* 6 Mario Item Box Stat Cards */}
+                <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+                  {[
+                    { href: '/student/tests/pre_knowledge', emoji: '📝', tag: 'WORLD 1-1', title: 'Pre — ความรู้', value: preKnowledgeScore !== null ? `${preKnowledgeScore}/20` : '—', headerBg: 'bg-[#00A800] text-white' },
+                    { href: '/student/tests/pre_skill', emoji: '✏️', tag: 'WORLD 1-2', title: 'Pre — ทักษะ', value: preSkillScore !== null ? `${preSkillScore}/20` : '—', headerBg: 'bg-[#00A800] text-white' },
+                    { href: '/student/tests/post_knowledge', emoji: '🏆', tag: 'WORLD 1-5', title: 'Post — ความรู้', value: postKnowledgeScore !== null ? `${postKnowledgeScore}/20` : '—', headerBg: 'bg-[#F8B800] text-black' },
+                    { href: '/student/tests/post_skill', emoji: '🎯', tag: 'WORLD 1-6', title: 'Post — ทักษะ', value: postSkillScore !== null ? `${postSkillScore}/20` : '—', headerBg: 'bg-[#E52521] text-white' },
+                    { href: '/student/game', emoji: '🎮', tag: 'BONUS GAME', title: 'แต้มบอร์ดเกม', value: gameScore !== null ? `${gameScore} PTS` : '—', headerBg: 'bg-[#C84C0C] text-white' },
+                    { href: '/student/badges', emoji: '⭐', tag: 'STARS', title: 'เวลา / เควส', value: `${Math.floor(totalTimeSpent / 60)}m • ${dbData?.questsCompleted ?? completedQuestsCount}/${quests.length}`, headerBg: 'bg-[#F8B800] text-black' },
+                  ].map((item) => (
+                    <Link
+                      key={item.title}
+                      href={item.href}
+                      onClick={() => playCoinSound()}
+                      className="bg-[#FFF8E7] border-4 border-black rounded-xl shadow-[4px_4px_0_#000] hover:-translate-y-1 transition-transform overflow-hidden flex flex-col text-center"
+                    >
+                      <div className={`${item.headerBg} border-b-[3px] border-black py-1.5 px-2 font-arcade text-[9px]`}>
+                        {item.tag}
+                      </div>
+                      <div className="p-3.5 flex-1 flex flex-col items-center justify-between">
+                        <div className="text-2xl mb-1">{item.emoji}</div>
+                        <h4 className="font-extrabold text-black text-xs mb-2">{item.title}</h4>
+                        <div className="bg-white px-2.5 py-1.5 rounded border-2 border-black font-arcade text-black text-[11px] w-full">
+                          {item.value}
+                        </div>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+
+                {/* Next Quest Mario Box */}
+                <div className="bg-[#FFF8E7] border-4 border-black rounded-xl shadow-[6px_6px_0_#000] overflow-hidden">
+                  <div className="bg-[#C84C0C] border-b-4 border-black px-5 py-2.5 text-white font-arcade text-[10px] flex items-center justify-between">
+                    <span>🚩 NEXT QUEST TARGET</span>
+                    <span className="text-[#FFD93D]">GO! ▶</span>
+                  </div>
+                  <div className="p-5 flex items-center gap-4">
+                    <MarioHero className="w-14 h-14 shrink-0 animate-bounce" />
+                    <div>
+                      <p className="text-black font-black text-base sm:text-lg">
+                        &ldquo;{quests.find((q) => !q.isDone && !q.isLocked)?.title || 'เคลียร์ครบทุกด่านแล้ว! 🎉'}&rdquo;
+                      </p>
+                      <p className="text-xs font-bold text-slate-700 mt-1">
+                        สถานะ: <strong>{isAllQuestsDone ? '★ COURSE CLEAR!' : 'กำลังตะลุยด่าน'}</strong> • รางวัลใหญ่: <strong>ใบเกียรติบัตรออนไลน์</strong>
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </div>
 
+              {/* Right Column: World 1 Stages & Bonus */}
+              <div className="w-full xl:w-[330px] shrink-0 space-y-6">
+                <div className="bg-[#FFF8E7] border-4 border-black rounded-xl shadow-[6px_6px_0_#000] overflow-hidden">
+                  <div className="bg-[#00A800] border-b-4 border-black px-4 py-2.5 text-white font-arcade text-[10px] flex items-center justify-between">
+                    <span>🟢 WORLD 1 STAGES</span>
+                    <span>{publishedLessons.length} STAGES</span>
+                  </div>
+                  <div className="p-4 space-y-2">
+                    {loading ? (
+                      <div className="flex justify-center p-4">
+                        <Loader2 className="w-5 h-5 animate-spin text-[#E52521]" />
+                      </div>
+                    ) : (
+                      publishedLessons.map((les, index) => {
+                        const isCompleted = currentCompletedLessons.includes(les.id);
+                        const isLocked = quests[2].isLocked;
+                        return (
+                          <Link
+                            key={les.id}
+                            href={isLocked ? `/student/lessons/${les.id}?preview=1` : `/student/lessons/${les.id}`}
+                            onClick={() => playJumpSound()}
+                            className={`flex items-center justify-between p-2.5 rounded-lg border-[2.5px] border-black transition-all ${
+                              isCompleted
+                                ? 'bg-[#D9F99D] text-black'
+                                : 'bg-white hover:bg-[#FEF08A] text-black shadow-[2px_2px_0_#000]'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span
+                                className={`px-1.5 py-0.5 rounded border-2 border-black font-arcade text-[9px] shrink-0 ${
+                                  isCompleted ? 'bg-[#80D010] text-black' : 'bg-[#F8B800] text-black'
+                                }`}
+                              >
+                                {isCompleted ? '★' : `1-${index + 1}`}
+                              </span>
+                              <span className="text-xs font-extrabold truncate">{les.title}</span>
+                            </div>
+                            <span className="font-arcade text-[9px] text-[#00A800] shrink-0 ml-1">▶</span>
+                          </Link>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
 
+                {/* Bonus Box */}
+                <div className="bg-[#FFF8E7] border-4 border-black rounded-xl shadow-[6px_6px_0_#000] overflow-hidden">
+                  <div className="bg-[#F8B800] border-b-4 border-black px-4 py-2.5 text-black font-arcade text-[10px]">
+                    🎁 BONUS ITEMS
+                  </div>
+                  <div className="p-4 space-y-3">
+                    <Link
+                      href="/student/certificate"
+                      onClick={() => playCoinSound()}
+                      className="flex items-center gap-3 p-3 rounded-lg bg-white hover:bg-[#FEF08A] border-[2.5px] border-black shadow-[3px_3px_0_#000] transition-all"
+                    >
+                      <div className="w-10 h-10 rounded-lg bg-[#F8B800] border-2 border-black text-black flex items-center justify-center shrink-0">
+                        <FileBadge className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <p className="text-xs font-extrabold text-black">รับใบเกียรติบัตร</p>
+                        <p className="text-[10px] font-bold text-slate-600">
+                          {isAllQuestsDone ? '★ ปลดล็อกแล้ว!' : `สำเร็จแล้ว ${completedQuestsCount}/${quests.length} เควส`}
+                        </p>
+                      </div>
+                    </Link>
 
+                    <Link
+                      href="/student/game"
+                      onClick={() => playCoinSound()}
+                      className="flex items-center gap-3 p-3 rounded-lg bg-white hover:bg-[#FEF08A] border-[2.5px] border-black shadow-[3px_3px_0_#000] transition-all"
+                    >
+                      <div className="w-10 h-10 rounded-lg bg-[#E52521] border-2 border-black text-white flex items-center justify-center shrink-0">
+                        <Gamepad2 className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <p className="text-xs font-extrabold text-black">Digital Board Game</p>
+                        <p className="text-[10px] font-bold text-slate-600">ท้าดวลบอร์ดเกมตรรกศาสตร์!</p>
+                      </div>
+                    </Link>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
+
+        <MarioGroundStrip />
       </div>
-      </div>
-      <LockedAlertModal isOpen={showLockedAlert} onClose={() => setShowLockedAlert(false)} />
+
+      <LockedAlertModal
+        isOpen={showLockedAlert}
+        onClose={() => {
+          playBumpSound();
+          setShowLockedAlert(false);
+        }}
+      />
     </div>
   );
 }

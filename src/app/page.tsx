@@ -1,151 +1,158 @@
 'use client';
 
 import Link from 'next/link';
-import { BookOpen, Gamepad2, ArrowRight, Sparkles, Bot } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import { useState } from 'react';
+import {
+  QuestionBlock,
+  BrickBlock,
+  MarioPipe,
+  SuperMushroom,
+  MarioStar,
+  MarioCloud,
+  MarioGroundStrip,
+} from '@/components/ui/MarioSprites';
+import { playJumpSound, playCoinSound } from '@/lib/sound/marioSound';
 
 export default function Home() {
+  const [coins, setCoins] = useState(0);
+
+  const stages = [
+    {
+      world: 'WORLD 1-1',
+      title: 'แบบทดสอบก่อนเรียน',
+      headerBg: 'bg-[#00A800] text-white',
+      desc: 'ทำแบบทดสอบก่อนเรียน (Pre-test) เพื่อวัดระดับความรู้และทักษะพื้นฐาน',
+      emoji: '🍄',
+    },
+    {
+      world: 'WORLD 1-2',
+      title: 'ด่านบทเรียนตรรกศาสตร์',
+      headerBg: 'bg-[#F8B800] text-slate-900',
+      desc: 'ศึกษาเนื้อหาผ่านสไลด์ วิดีโอ โหม่งบล็อก [?] เก็บเหรียญและคว้าธงเส้นชัย!',
+      emoji: '🚩',
+    },
+    {
+      world: 'WORLD 1-3',
+      title: 'Digital Board Game',
+      headerBg: 'bg-[#C84C0C] text-white',
+      desc: 'สนุกกับภารกิจเกมกระดานดิจิทัล ทอยลูกเต๋าไขปริศนาตรรกศาสตร์',
+      emoji: '🎲',
+    },
+    {
+      world: 'WORLD 1-4',
+      title: 'สอบหลังเรียน & เกียรติบัตร',
+      headerBg: 'bg-[#E52521] text-white',
+      desc: 'พิชิตแบบทดสอบหลังเรียน ประเมินความพึงพอใจ และรับใบเกียรติบัตรออนไลน์!',
+      emoji: '🏰',
+    },
+  ];
+
   return (
-    <div className="space-y-10 sm:space-y-16 py-4 sm:py-6">
-      {/* Friendly Clean Hero Banner */}
-      <section className="relative overflow-hidden p-6 sm:p-12 md:p-16 rounded-[3rem] bg-white border border-slate-100 shadow-soft-lg text-center transition-all hover:-translate-y-1">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-primary-light rounded-full blur-3xl opacity-60 -mr-20 -mt-20"></div>
-        <div className="absolute bottom-0 left-0 w-64 h-64 bg-secondary-light rounded-full blur-3xl opacity-60 -ml-20 -mb-20"></div>
-
-        <div className="relative z-10 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-warning-light text-warning font-bold text-xs mb-6 shadow-sm">
-          <Sparkles className="w-4 h-4 text-warning" /> วิชาคณิตศาสตร์คอมพิวเตอร์ เรื่องตรรกศาสตร์
+    <div className="my-4 border-4 border-black rounded-2xl overflow-hidden shadow-[8px_8px_0_#000] bg-[#5C94FC] relative">
+      {/* Clouds */}
+      <div className="pointer-events-none select-none">
+        <div className="absolute top-10 left-8 opacity-95 animate-pixel-float">
+          <MarioCloud className="w-28 h-14" />
         </div>
-
-        <h1 className="relative z-10 text-3xl sm:text-4xl md:text-5xl font-black text-slate-800 tracking-tight leading-tight max-w-3xl mx-auto">
-          ยินดีต้อนรับสู่ <span className="text-primary relative inline-block">
-            Logic E-Learning
-            <svg className="absolute -bottom-2 left-0 w-full h-3 text-accent/30" viewBox="0 0 100 20" preserveAspectRatio="none">
-              <path d="M0 10 Q 50 20 100 10" stroke="currentColor" strokeWidth="8" fill="none" strokeLinecap="round"/>
-            </svg>
-          </span>
-        </h1>
-
-        <p className="relative z-10 mt-6 sm:mt-8 text-sm sm:text-base font-bold text-slate-500 max-w-2xl mx-auto leading-relaxed px-2">
-          เรียนรู้ตรรกศาสตร์และคณิตคอมฯ ผ่านสไลด์การสอน และเกมกระดานดิจิทัล!
-        </p>
-
-        {/* Quick Action Buttons */}
-        <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
-          <Link
-            href="/student/login"
-            className="btn-minimal-primary w-full sm:w-auto px-8 py-3.5 flex items-center justify-center gap-2"
-          >
-            เริ่มเรียนเลย <ArrowRight className="w-4 h-4" />
-          </Link>
-          <Link
-            href="/auth/login"
-            className="btn-minimal-white w-full sm:w-auto px-8 py-3.5 flex items-center justify-center"
-          >
-            สำหรับผู้สอน
-          </Link>
+        <div className="absolute top-16 right-10 opacity-95 animate-pixel-float" style={{ animationDelay: '500ms' }}>
+          <MarioCloud className="w-32 h-16" />
         </div>
-      </section>
+      </div>
 
-      {/* Learning Path Section (Beautiful Redesign) */}
-      <section className="py-8 sm:py-12">
-        <div className="flex items-center justify-center gap-3 mb-10">
-          <div className="h-[2px] w-12 bg-gradient-to-r from-transparent to-primary/40 rounded-full"></div>
-          <h2 className="text-xl sm:text-2xl font-black text-slate-800 tracking-tight">
-            เส้นทางการเรียนรู้ (Learning Path)
-          </h2>
-          <div className="h-[2px] w-12 bg-gradient-to-l from-transparent to-primary/40 rounded-full"></div>
-        </div>
-        
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8 relative px-4 sm:px-2 max-w-6xl mx-auto">
-          {/* Connecting line (desktop only) */}
-          <div className="hidden lg:block absolute top-1/2 left-8 right-8 h-[2px] bg-slate-200/60 -translate-y-1/2 z-0 rounded-full"></div>
-
-          {/* Step 1 */}
-          <div className="relative z-10 group bg-white/60 backdrop-blur-xl border border-white/80 rounded-[2rem] p-6 shadow-soft-sm hover:shadow-soft-xl hover:-translate-y-2 transition-all duration-300">
-            <div className="absolute -top-5 -left-2 w-14 h-14 bg-gradient-to-br from-indigo-500 to-blue-500 text-white rounded-2xl flex items-center justify-center font-black text-2xl shadow-lg shadow-blue-500/30 group-hover:scale-110 transition-transform rotate-[-6deg] group-hover:rotate-0 border-4 border-white/80">
-              1
-            </div>
-            <h4 className="font-black text-slate-800 text-lg mt-3 mb-2 group-hover:text-blue-600 transition-colors">Pre-test</h4>
-            <p className="text-xs font-semibold text-slate-500 leading-relaxed">
-              ทำ <strong className="text-slate-700">แบบทดสอบก่อนเรียน</strong> เพื่อวัดระดับความรู้พื้นฐานของคุณก่อนเริ่ม
-            </p>
+      <div className="relative z-10 px-4 sm:px-8 pt-10 space-y-12 max-w-6xl mx-auto">
+        {/* Clean High-Contrast Super Mario Title Card */}
+        <section className="text-center space-y-6">
+          {/* Interactive [ ? ] Blocks */}
+          <div className="flex items-center justify-center gap-1.5">
+            <BrickBlock size="md" />
+            <QuestionBlock size="md" onCoin={() => setCoins((c) => c + 1)} />
+            <BrickBlock size="md" />
+            <QuestionBlock size="md" onCoin={() => setCoins((c) => c + 1)} />
+            <BrickBlock size="md" />
           </div>
 
-          {/* Step 2 */}
-          <div className="relative z-10 group bg-white/60 backdrop-blur-xl border border-white/80 rounded-[2rem] p-6 shadow-soft-sm hover:shadow-soft-xl hover:-translate-y-2 transition-all duration-300">
-            <div className="absolute -top-5 -left-2 w-14 h-14 bg-gradient-to-br from-amber-400 to-orange-500 text-white rounded-2xl flex items-center justify-center font-black text-2xl shadow-lg shadow-orange-500/30 group-hover:scale-110 transition-transform rotate-[6deg] group-hover:rotate-0 border-4 border-white/80">
-              2
+          {/* Framed Signboard with Crisp White Inner Board for Easy Reading */}
+          <div className="max-w-3xl mx-auto bg-[#C84C0C] border-4 border-black rounded-2xl p-3 sm:p-4 shadow-[inset_0_4px_0_#FCA044,8px_8px_0_#000] relative">
+            <span className="absolute top-2.5 left-2.5 w-3 h-3 bg-[#FFD93D] border-2 border-black rounded-sm" />
+            <span className="absolute top-2.5 right-2.5 w-3 h-3 bg-[#FFD93D] border-2 border-black rounded-sm" />
+            <span className="absolute bottom-2.5 left-2.5 w-3 h-3 bg-[#FFD93D] border-2 border-black rounded-sm" />
+            <span className="absolute bottom-2.5 right-2.5 w-3 h-3 bg-[#FFD93D] border-2 border-black rounded-sm" />
+
+            <div className="bg-[#FFFDF9] border-[3px] border-black rounded-xl py-7 px-5 sm:px-10 space-y-3">
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FEF3C7] border-2 border-black text-slate-900 font-bold text-xs sm:text-sm">
+                <MarioStar className="w-4 h-4" /> วิชาคณิตศาสตร์คอมพิวเตอร์ • เหรียญสะสม ×{String(coins).padStart(2, '0')}
+              </div>
+
+              <h1 className="font-arcade font-bold text-3xl sm:text-5xl text-[#E52521] tracking-wide leading-tight">
+                Logic <span className="text-[#00A800]">E-Learning</span>
+              </h1>
+
+              <p className="text-base sm:text-xl font-bold text-slate-800 leading-relaxed">
+                ระบบบทเรียนตรรกศาสตร์และคณิตศาสตร์คอมพิวเตอร์ ปวช.
+              </p>
             </div>
-            <h4 className="font-black text-slate-800 text-lg mt-3 mb-2 group-hover:text-orange-500 transition-colors">Learn & Watch</h4>
-            <p className="text-xs font-semibold text-slate-500 leading-relaxed">
-              เข้าสู่ <strong className="text-slate-700">บทเรียนตรรกศาสตร์</strong> ศึกษาเนื้อหาและเรียนรู้ผ่านวิดีโอ
-            </p>
           </div>
 
-          {/* Step 3 */}
-          <div className="relative z-10 group bg-white/60 backdrop-blur-xl border border-white/80 rounded-[2rem] p-6 shadow-soft-sm hover:shadow-soft-xl hover:-translate-y-2 transition-all duration-300">
-            <div className="absolute -top-5 -left-2 w-14 h-14 bg-gradient-to-br from-emerald-400 to-teal-500 text-white rounded-2xl flex items-center justify-center font-black text-2xl shadow-lg shadow-teal-500/30 group-hover:scale-110 transition-transform rotate-[-6deg] group-hover:rotate-0 border-4 border-white/80">
-              3
-            </div>
-            <h4 className="font-black text-slate-800 text-lg mt-3 mb-2 group-hover:text-teal-600 transition-colors">Board Game</h4>
-            <p className="text-xs font-semibold text-slate-500 leading-relaxed">
-              สนุกกับ <strong className="text-slate-700">Digital Board Game</strong> เพื่อทบทวนความรู้และทำภารกิจ
-            </p>
+          {/* Start Menu Buttons */}
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
+            <Link
+              href="/student/login"
+              onClick={() => playJumpSound()}
+              className="w-full sm:w-auto px-8 py-4 rounded-xl bg-[#00A800] hover:bg-[#14C414] border-[3px] border-black shadow-[inset_0_3px_0_#80D010,4px_4px_0_#000] active:translate-y-1 text-white font-bold text-base flex items-center justify-center gap-2.5"
+            >
+              <MarioPipe className="w-6 h-7" /> ▶ เริ่มเรียนเลย (เข้าสู่ระบบ)
+            </Link>
+
+            <Link
+              href="/student/lessons?preview=1"
+              onClick={() => playCoinSound()}
+              className="w-full sm:w-auto px-7 py-4 rounded-xl bg-[#F8B800] hover:bg-[#FFE047] border-[3px] border-black shadow-[inset_3px_3px_0_#FFE878,4px_4px_0_#000] active:translate-y-1 text-slate-900 font-bold text-base flex items-center justify-center gap-2"
+            >
+              <SuperMushroom className="w-6 h-6" /> ทดลองเข้าด่านบทเรียน
+            </Link>
+
+            <Link
+              href="/auth/login"
+              onClick={() => playCoinSound()}
+              className="w-full sm:w-auto px-6 py-4 rounded-xl bg-white hover:bg-[#FFF8E7] border-[3px] border-black shadow-[4px_4px_0_#000] active:translate-y-1 text-slate-900 font-bold text-base flex items-center justify-center gap-2"
+            >
+              🏰 สำหรับครูผู้สอน <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </section>
+
+        {/* World 1 Stages Overview */}
+        <section className="space-y-6">
+          <div className="text-center">
+            <span className="inline-block px-6 py-2 rounded-full bg-white border-[3px] border-black shadow-[3px_3px_0_#000] font-bold text-sm sm:text-base text-slate-900">
+              ⭐ เส้นทางผจญภัยทั้ง 4 ด่าน (World 1 Map) ⭐
+            </span>
           </div>
 
-          {/* Step 4 */}
-          <div className="relative z-10 group bg-white/60 backdrop-blur-xl border border-white/80 rounded-[2rem] p-6 shadow-soft-sm hover:shadow-soft-xl hover:-translate-y-2 transition-all duration-300">
-            <div className="absolute -top-5 -left-2 w-14 h-14 bg-gradient-to-br from-purple-500 to-pink-500 text-white rounded-2xl flex items-center justify-center font-black text-2xl shadow-lg shadow-purple-500/30 group-hover:scale-110 transition-transform rotate-[6deg] group-hover:rotate-0 border-4 border-white/80">
-              4
-            </div>
-            <h4 className="font-black text-slate-800 text-lg mt-3 mb-2 group-hover:text-purple-600 transition-colors">Post-test</h4>
-            <p className="text-xs font-semibold text-slate-500 leading-relaxed">
-              ทำ <strong className="text-slate-700">แบบทดสอบหลังเรียน</strong> และประเมินความพึงพอใจการใช้งาน
-            </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {stages.map((st) => (
+              <div key={st.world} className="bg-white border-[3px] border-black rounded-xl shadow-[5px_5px_0_#000] overflow-hidden flex flex-col">
+                <div className={`${st.headerBg} border-b-[3px] border-black px-4 py-2.5 font-bold text-xs sm:text-sm flex items-center justify-between`}>
+                  <span>{st.world}</span>
+                  <span className="text-base">{st.emoji}</span>
+                </div>
+                <div className="p-5 flex-1 flex flex-col justify-between">
+                  <div>
+                    <h3 className="font-bold text-lg text-slate-900 mb-1.5">{st.title}</h3>
+                    <p className="text-sm font-medium text-slate-600 leading-relaxed">{st.desc}</p>
+                  </div>
+                  <div className="mt-4 pt-2.5 border-t-2 border-dashed border-slate-200 font-bold text-xs text-[#C84C0C]">
+                    +1,000 คะแนน ★
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
 
-      {/* Feature Cards Grid */}
-      <section className="space-y-8 mt-12">
-        <div className="text-center px-2">
-          <h2 className="text-2xl font-black text-slate-800">
-            ระบบการเรียนรู้ตรรกศาสตร์ครบวงจร
-          </h2>
-          <p className="text-sm text-slate-500 font-bold mt-2">ออกแบบเพื่อส่งเสริมการคิดเชิงตรรกะ (Logical Thinking)</p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 px-2 max-w-6xl mx-auto">
-          <div className="bento-card p-6 sm:p-8 space-y-4 bg-primary-light/30 border-primary-light hover:-translate-y-1 transition-transform">
-            <div className="w-14 h-14 rounded-2xl bg-primary text-white flex items-center justify-center font-bold shadow-soft-sm">
-              <BookOpen className="w-7 h-7" />
-            </div>
-            <h3 className="font-black text-slate-800 text-lg">บทเรียน 5 บท (Micro-learning)</h3>
-            <p className="text-sm text-slate-600 font-medium leading-relaxed">
-              มีทั้งวิดีโอ สไลด์การสอน การ์ดสรุปเนื้อหา และตารางค่าความจริงเชิงโต้ตอบ
-            </p>
-          </div>
-
-          <div className="bento-card p-6 sm:p-8 space-y-4 bg-accent-light/30 border-accent-light hover:-translate-y-1 transition-transform">
-            <div className="w-14 h-14 rounded-2xl bg-accent text-white flex items-center justify-center shadow-soft-sm">
-              <Gamepad2 className="w-7 h-7" />
-            </div>
-            <h3 className="font-black text-slate-800 text-lg">Digital Board Game Mission</h3>
-            <p className="text-sm text-slate-600 font-medium leading-relaxed">
-              ฝังเกมกระดานออนไลน์ บันทึกคะแนน เวลา และด่านที่ผ่านเข้าสู่ระบบโดยอัตโนมัติ
-            </p>
-          </div>
-
-          <div className="bento-card p-6 sm:p-8 space-y-4 bg-purple-50 border-purple-200 hover:-translate-y-1 transition-transform">
-            <div className="w-14 h-14 rounded-2xl bg-purple-500 text-white flex items-center justify-center shadow-soft-sm">
-              <Bot className="w-7 h-7" />
-            </div>
-            <h3 className="font-black text-slate-800 text-lg">AI Assistant (Chatbot)</h3>
-            <p className="text-sm text-slate-600 font-medium leading-relaxed">
-              ผู้ช่วยอัจฉริยะส่วนตัว พร้อมตอบทุกข้อสงสัยและให้คำแนะนำเกี่ยวกับเนื้อหาตรรกศาสตร์
-            </p>
-          </div>
-        </div>
-      </section>
+      <MarioGroundStrip />
     </div>
   );
 }

@@ -5,6 +5,8 @@ import TeacherSidebar from '@/components/layout/TeacherSidebar';
 import { useAnnouncements } from '@/lib/hooks/useSupabaseContent';
 import { AnnouncementItem } from '@/types';
 import { Megaphone, Sparkles, Send, Trash2, Info, Loader2 } from 'lucide-react';
+import { MarioCloud, MarioGroundStrip, MarioTopHUD, SuperMushroom } from '@/components/ui/MarioSprites';
+import { playCoinSound } from '@/lib/sound/marioSound';
 
 export default function AnnouncementsPage() {
   const { announcements, loading, addAnnouncement, deleteAnnouncement } = useAnnouncements();
@@ -17,7 +19,8 @@ export default function AnnouncementsPage() {
   const handleCreateAnnouncement = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !content.trim()) return;
-    
+
+    playCoinSound();
     setIsSaving(true);
     try {
       const newItem: AnnouncementItem = {
@@ -37,126 +40,142 @@ export default function AnnouncementsPage() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-140px)] bg-[#F8FAFC] font-sans md:flex md:h-[calc(100vh-140px)] md:overflow-hidden rounded-3xl shadow-sm border border-slate-200">
+    <div className="min-h-[calc(100vh-84px)] my-2 border-4 border-black rounded-2xl overflow-hidden shadow-[6px_6px_0_#000] md:flex md:h-[calc(100vh-96px)]">
       <TeacherSidebar />
 
-      <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6">
-        {/* Header */}
-        <div className="p-6 rounded-3xl bg-white border border-slate-100 shadow-soft-sm">
-          <h1 className="text-xl font-extrabold text-slate-800 flex items-center gap-2">
-            <Megaphone className="w-6 h-6 text-primary" /> ประกาศข่าวสารให้นักเรียน
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            ประกาศจะแสดงให้นักเรียนเห็นในหน้า Dashboard ทันที
-          </p>
+      <div className="flex-1 flex flex-col overflow-y-auto bg-[#5C94FC] relative">
+        <div className="sticky top-0 z-30">
+          <MarioTopHUD world="NEWS" coins={announcements.length} score={announcements.length * 100} />
         </div>
 
-        {/* Info */}
-        <div className="p-4 rounded-2xl bg-blue-50 border border-blue-200 flex items-start gap-3 text-xs text-blue-900">
-          <Info className="w-4 h-4 shrink-0 mt-0.5 text-blue-500" />
-          <p className="font-medium">
-            ประกาศที่โพสต์จะบันทึกไว้ในระบบตลอดจนกว่าจะลบออก นักเรียนทุกคนจะเห็นทันที
-          </p>
+        <div className="pointer-events-none select-none">
+          <div className="absolute top-20 right-10 opacity-90 animate-pixel-float">
+            <MarioCloud className="w-28 h-14" />
+          </div>
         </div>
 
-        {/* Create Form */}
-        <form onSubmit={handleCreateAnnouncement} className="p-6 rounded-3xl bg-white border border-slate-100 shadow-soft-sm space-y-4">
-          <h3 className="font-bold text-sm text-slate-800 flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-primary" /> โพสต์ประกาศใหม่
-          </h3>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-            <div className="sm:col-span-2">
-              <label className="font-bold text-slate-700 block mb-1">หัวข้อประกาศ *</label>
-              <input
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                required
-                placeholder="เช่น กำหนดการสอบ Post-test สัปดาห์หน้า"
-                className="w-full p-3 rounded-2xl border border-slate-200 bg-slate-50 text-xs focus:outline-none focus:ring-2 focus:ring-primary/30"
-              />
-            </div>
-            <div>
-              <label className="font-bold text-slate-700 block mb-1">กลุ่มเป้าหมาย</label>
-              <select
-                value={targetClass}
-                onChange={(e) => setTargetClass(e.target.value)}
-                className="w-full p-3 rounded-2xl border border-slate-200 bg-slate-50 text-xs focus:outline-none focus:ring-2 focus:ring-primary/30"
-              >
-                <option value="ทั้งหมด">ทั้งหมดทุกห้อง</option>
-                <option value="ปวช.1 ธดท.">ปวช.1 ธดท.</option>
-              </select>
+        <div className="relative z-10 flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-5xl w-full mx-auto">
+          <div className="bg-[#E52521] border-4 border-black rounded-2xl p-2.5 shadow-[inset_0_4px_0_#FF7370,6px_6px_0_#000]">
+            <div className="bg-white border-[3px] border-black rounded-xl p-5 sm:p-6 flex items-center gap-4">
+              <div className="w-14 h-14 rounded-xl bg-[#FEF08A] border-[2.5px] border-black flex items-center justify-center shrink-0">
+                <SuperMushroom className="w-9 h-9" />
+              </div>
+              <div>
+                <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 flex items-center gap-2">
+                  <Megaphone className="w-6 h-6 text-[#E52521]" /> ประกาศข่าวสารให้นักเรียน
+                </h1>
+                <p className="text-xs sm:text-sm text-slate-600 font-medium mt-0.5">
+                  ประกาศจะแจ้งเตือนขึ้นที่ไอคอนกระดิ่งบนแถบเมนูของนักเรียนทันที
+                </p>
+              </div>
             </div>
           </div>
 
-          <div className="text-xs">
-            <label className="font-bold text-slate-700 block mb-1">รายละเอียดประกาศ *</label>
-            <textarea
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              required
-              rows={3}
-              placeholder="พิมพ์เนื้อหาประกาศที่ต้องการแจ้งให้นักเรียนทราบ..."
-              className="w-full p-3 rounded-2xl border border-slate-200 bg-slate-50 text-xs resize-none focus:outline-none focus:ring-2 focus:ring-primary/30"
-            />
+          <div className="p-4 rounded-xl bg-white border-[3px] border-black shadow-[4px_4px_0_#000] flex items-center gap-3 text-xs sm:text-sm text-slate-800">
+            <Info className="w-5 h-5 shrink-0 text-[#00A800]" />
+            <p className="font-semibold">
+              ประกาศที่โพสต์จะบันทึกไว้ในระบบตลอดจนกว่าจะลบออก นักเรียนทุกคนจะเห็นทันที
+            </p>
           </div>
 
-          <div className="flex justify-end">
-            <button
-              type="submit"
-              disabled={isSaving}
-              className="px-6 py-2.5 rounded-2xl bg-primary text-white font-bold text-xs hover:bg-primary-hover transition-all shadow-soft-sm flex items-center gap-2 disabled:opacity-50"
-            >
-              {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />} โพสต์ประกาศ
-            </button>
-          </div>
-        </form>
+          <form onSubmit={handleCreateAnnouncement} className="bg-white border-[3px] border-black rounded-2xl shadow-[6px_6px_0_#000] overflow-hidden">
+            <div className="bg-[#FEF08A] border-b-[3px] border-black px-5 py-3 font-bold text-sm text-slate-900 flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-[#C84C0C]" /> โพสต์ประกาศใหม่
+            </div>
 
-        {/* Announcements List */}
-        {loading ? (
-          <div className="flex justify-center p-8"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
-        ) : announcements.length === 0 && (
-          <div className="p-8 rounded-3xl border-2 border-dashed border-slate-200 text-center text-xs text-slate-400 font-bold">
-            ยังไม่มีประกาศ — โพสต์ประกาศแรกด้านบนได้เลย!
-          </div>
-        )}
-
-        <div className="space-y-3">
-          {announcements.map((ann) => (
-            <div
-              key={ann.id}
-              className="p-5 rounded-3xl bg-white border border-slate-100 shadow-soft-sm space-y-2 relative"
-            >
-              <div className="flex items-center justify-between flex-wrap gap-2">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="px-2.5 py-0.5 rounded-full bg-secondary-light text-slate-800 text-[10px] font-bold">
-                    {ann.target_class}
-                  </span>
-                  <span className="text-[10px] text-slate-400">
-                    {new Date(ann.created_at).toLocaleDateString('th-TH', {
-                      year: 'numeric', month: 'short', day: 'numeric',
-                    })}
-                  </span>
+            <div className="p-6 space-y-4 text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="sm:col-span-2">
+                  <label className="font-bold text-slate-800 block mb-1 text-xs">หัวข้อประกาศ *</label>
+                  <input
+                    type="text"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    required
+                    placeholder="เช่น กำหนดการสอบ Post-test สัปดาห์หน้า"
+                    className="pixel-input w-full p-3 text-sm font-semibold"
+                  />
                 </div>
-                <button
-                  onClick={async () => {
-                    setDeletingId(ann.id);
-                    await deleteAnnouncement(ann.id);
-                    setDeletingId(null);
-                  }}
-                  disabled={deletingId === ann.id}
-                  className="p-1.5 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 disabled:opacity-50"
-                >
-                  {deletingId === ann.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-                </button>
+                <div>
+                  <label className="font-bold text-slate-800 block mb-1 text-xs">กลุ่มเป้าหมาย</label>
+                  <select
+                    value={targetClass}
+                    onChange={(e) => setTargetClass(e.target.value)}
+                    className="pixel-input w-full p-3 text-sm font-semibold"
+                  >
+                    <option value="ทั้งหมด">ทั้งหมดทุกห้อง</option>
+                    <option value="ปวช.1 ธดท.">ปวช.1 ธดท.</option>
+                  </select>
+                </div>
               </div>
 
-              <h4 className="font-extrabold text-sm text-slate-800">{ann.title}</h4>
-              <p className="text-xs text-slate-600 leading-relaxed">{ann.content}</p>
+              <div>
+                <label className="font-bold text-slate-800 block mb-1 text-xs">รายละเอียดประกาศ *</label>
+                <textarea
+                  value={content}
+                  onChange={(e) => setContent(e.target.value)}
+                  required
+                  rows={3}
+                  placeholder="พิมพ์เนื้อหาประกาศที่ต้องการแจ้งให้นักเรียนทราบ..."
+                  className="pixel-input w-full p-3 text-sm resize-none"
+                />
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={isSaving}
+                  className="px-6 py-3 rounded-xl bg-[#00A800] hover:bg-[#14C414] border-[3px] border-black shadow-[inset_0_3px_0_#80D010,4px_4px_0_#000] text-white font-bold text-xs sm:text-sm flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+                >
+                  {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />} โพสต์ประกาศ
+                </button>
+              </div>
             </div>
-          ))}
+          </form>
+
+          {loading ? (
+            <div className="bg-white border-[3px] border-black rounded-xl p-8 text-center"><Loader2 className="w-8 h-8 animate-spin text-[#E52521] mx-auto" /></div>
+          ) : announcements.length === 0 && (
+            <div className="bg-white border-[3px] border-black rounded-2xl p-8 shadow-[5px_5px_0_#000] text-center text-sm text-slate-600 font-semibold">
+              ยังไม่มีประกาศ — โพสต์ประกาศแรกด้านบนได้เลย!
+            </div>
+          )}
+
+          <div className="space-y-3">
+            {announcements.map((ann) => (
+              <div key={ann.id} className="bg-white border-[3px] border-black rounded-2xl p-5 shadow-[5px_5px_0_#000] space-y-2">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="px-3 py-0.5 rounded-full bg-[#FEF08A] border-2 border-black text-slate-900 text-xs font-bold">
+                      {ann.target_class}
+                    </span>
+                    <span className="text-xs text-slate-500 font-medium">
+                      {new Date(ann.created_at).toLocaleDateString('th-TH', {
+                        year: 'numeric', month: 'short', day: 'numeric',
+                      })}
+                    </span>
+                  </div>
+                  <button
+                    onClick={async () => {
+                      setDeletingId(ann.id);
+                      await deleteAnnouncement(ann.id);
+                      setDeletingId(null);
+                    }}
+                    disabled={deletingId === ann.id}
+                    className="p-1.5 rounded-lg bg-rose-50 border border-black text-rose-600 hover:bg-rose-100 disabled:opacity-50 cursor-pointer"
+                  >
+                    {deletingId === ann.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                  </button>
+                </div>
+
+                <h4 className="font-extrabold text-base text-slate-900">{ann.title}</h4>
+                <p className="text-sm text-slate-600 leading-relaxed">{ann.content}</p>
+              </div>
+            ))}
+          </div>
         </div>
+
+        <MarioGroundStrip />
       </div>
     </div>
   );

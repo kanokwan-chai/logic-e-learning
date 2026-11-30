@@ -8,56 +8,67 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['var(--font-kanit)', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],
+        sans: ['"Prompt"', '"Kanit"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        pixel: ['"Fredoka"', '"Prompt"', '"Kanit"', 'sans-serif'],
+        arcade: ['"Fredoka"', '"Prompt"', '"Kanit"', 'sans-serif'],
       },
       colors: {
+        ink: '#1E293B',
+        cream: '#FFFDF7',
         primary: {
-          DEFAULT: '#3B82F6', // Blue 500
-          hover: '#2563EB',
+          DEFAULT: '#2563EB',
+          hover: '#1D4ED8',
           light: '#EFF6FF',
-          dark: '#1D4ED8',
+          dark: '#1E40AF',
         },
         secondary: {
-          DEFAULT: '#A855F7', // Purple 500
+          DEFAULT: '#A855F7',
           hover: '#9333EA',
           light: '#FAF5FF',
-          dark: '#7E22CE',
+          dark: '#6B21A8',
         },
         accent: {
-          DEFAULT: '#EC4899', // Pink 500
+          DEFAULT: '#EC4899',
           hover: '#DB2777',
           light: '#FDF2F8',
           dark: '#BE185D',
         },
         warning: {
-          DEFAULT: '#F97316', // Orange 500
-          light: '#FFF7ED',
-          dark: '#C2410C',
+          DEFAULT: '#F59E0B',
+          light: '#FEF3C7',
+          dark: '#B45309',
         },
         success: {
-          DEFAULT: '#22C55E', // Green 500
-          light: '#F0FDF4',
-          dark: '#15803D',
+          DEFAULT: '#10B981',
+          light: '#D1FAE5',
+          dark: '#047857',
         },
         danger: {
-          DEFAULT: '#EF4444', // Red 500
-          light: '#FEF2F2',
-          dark: '#B91C1C',
+          DEFAULT: '#F43F5E',
+          light: '#FFE4E6',
+          dark: '#BE123C',
         },
-        background: '#F8FAFC',
+        background: '#FFFDF7',
         card: '#FFFFFF',
         dark: '#1E293B',
       },
       borderRadius: {
-        '2xl': '1rem',
-        '3xl': '1.5rem',
-        '4xl': '2rem',
+        'xl': '0.625rem',
+        '2xl': '0.75rem',
+        '3xl': '1rem',
+        '4xl': '1.25rem',
       },
       boxShadow: {
-        'soft-sm': '0 2px 10px rgba(0, 0, 0, 0.03)',
-        'soft-md': '0 4px 20px rgba(0, 0, 0, 0.05)',
-        'soft-lg': '0 10px 40px rgba(0, 0, 0, 0.06)',
-        'glow': '0 0 20px rgba(59, 130, 246, 0.15)',
+        'soft-xs': '2px 2px 0px #1E293B',
+        'soft-sm': '3px 3px 0px #1E293B',
+        'soft-md': '4px 4px 0px #1E293B',
+        'soft-lg': '6px 6px 0px #1E293B',
+        'soft-xl': '8px 8px 0px #1E293B',
+        'pixel-xs': '2px 2px 0px #1E293B',
+        'pixel-sm': '3px 3px 0px #1E293B',
+        'pixel': '4px 4px 0px #1E293B',
+        'pixel-lg': '6px 6px 0px #1E293B',
+        'glow': '4px 4px 0px #2563EB',
       },
     },
   },

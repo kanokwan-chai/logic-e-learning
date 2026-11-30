@@ -1,9 +1,11 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { Sparkles, X, Send, Bot, User, Loader2, MessageSquareText } from 'lucide-react';
+import { X, Send, Loader2 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { SuperMushroom, MarioHero, MarioStar } from '@/components/ui/MarioSprites';
+import { playCoinSound, playPowerUpSound } from '@/lib/sound/marioSound';
 
 interface Message {
   id: string;
@@ -14,7 +16,7 @@ interface Message {
 export default function FloatingChatbot() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
-    { id: '1', role: 'assistant', content: 'สวัสดีค่ะ! มีเรื่องอะไรเกี่ยวกับตรรกศาสตร์ให้ช่วยไหมคะ?' }
+    { id: '1', role: 'assistant', content: 'ยาฮู้ว! 🍄 สวัสดีครับนักผจญภัย! ติดด่านตรรกศาสตร์ตรงไหน ถามเห็ดผู้ช่วย 1-UP ได้เลยครับ!' }
   ]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -37,6 +39,7 @@ export default function FloatingChatbot() {
   const handleSend = async () => {
     if (!input.trim() || isLoading) return;
 
+    playCoinSound();
     const userMessage = input.trim();
     setInput('');
     setMessages(prev => [...prev, { id: Date.now().toString(), role: 'user', content: userMessage }]);
@@ -60,13 +63,14 @@ export default function FloatingChatbot() {
         throw new Error(data.error || 'Failed to fetch response');
       }
 
+      playCoinSound();
       setMessages(prev => [...prev, { id: Date.now().toString(), role: 'assistant', content: data.text }]);
     } catch (error: any) {
       console.error(error);
       setMessages(prev => [...prev, { 
         id: Date.now().toString(), 
         role: 'assistant', 
-        content: 'ขออภัยค่ะ พอดีระบบเชื่อมต่อมีปัญหา (โปรดตรวจสอบว่าใส่ GEMINI_API_KEY ในไฟล์ .env.local แล้วหรือยัง)' 
+        content: 'ขออภัยครับ ระบบเชื่อมต่อมีปัญหา (โปรดตรวจสอบว่าใส่ GEMINI_API_KEY ในไฟล์ .env.local แล้วหรือยัง)' 
       }]);
     } finally {
       setIsLoading(false);
@@ -75,61 +79,63 @@ export default function FloatingChatbot() {
 
   return (
     <>
-      {/* Floating Button */}
+      {/* Floating Mario [ ? ] / Mushroom Helper Block */}
       {!isOpen && (
         <button
-          onClick={() => setIsOpen(true)}
-          className="fixed bottom-6 right-6 w-16 h-16 bg-gradient-to-tr from-blue-600 to-indigo-600 rounded-full shadow-xl shadow-blue-500/40 flex items-center justify-center text-white hover:scale-110 active:scale-95 transition-all z-50 group border-2 border-white/20"
+          onClick={() => {
+            playPowerUpSound();
+            setIsOpen(true);
+          }}
+          className="fixed bottom-6 right-6 w-16 h-16 bg-[#F8B800] border-4 border-black rounded-xl shadow-[inset_-4px_-4px_0_#C87000,inset_4px_4px_0_#FFE878,5px_5px_0_#000] flex items-center justify-center hover:-translate-y-1 active:translate-y-0.5 transition-all z-50 cursor-pointer"
+          title="ถามเห็ดผู้ช่วย AI (1-UP Helper)"
         >
-          <MessageSquareText className="w-7 h-7 group-hover:hidden" />
-          <Sparkles className="w-7 h-7 hidden group-hover:block animate-pulse text-amber-300" />
+          <SuperMushroom className="w-10 h-10 animate-bounce" />
         </button>
       )}
 
-      {/* Chat Window */}
+      {/* Mario Toad House Chat Window */}
       {isOpen && (
-        <div className="fixed bottom-6 right-6 w-[420px] max-w-[calc(100vw-2rem)] h-[600px] max-h-[calc(100vh-6rem)] bg-white rounded-3xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.3)] border border-slate-100 flex flex-col z-50 overflow-hidden animate-in slide-in-from-bottom-5 fade-in duration-300">
-          
-          {/* Header */}
-          <div className="bg-gradient-to-r from-blue-600 to-indigo-600 p-5 flex items-center justify-between shrink-0">
-            <div className="flex items-center gap-3.5">
-              <div className="w-11 h-11 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm border border-white/30 shadow-inner">
-                <Bot className="w-6 h-6 text-white" />
+        <div className="fixed bottom-6 right-6 w-[410px] max-w-[calc(100vw-2rem)] h-[560px] max-h-[calc(100vh-6rem)] bg-[#FFF8E7] border-4 border-black rounded-xl shadow-[8px_8px_0_#000] flex flex-col z-50 overflow-hidden">
+          {/* Mario Red Header */}
+          <div className="bg-[#E52521] border-b-4 border-black py-3 px-4 flex items-center justify-between shrink-0 shadow-[inset_0_3px_0_#FF7370]">
+            <div className="flex items-center gap-2.5">
+              <div className="w-10 h-10 bg-[#F8B800] rounded-lg border-2 border-black flex items-center justify-center shadow-[2px_2px_0_#000]">
+                <SuperMushroom className="w-7 h-7" />
               </div>
               <div>
-                <h3 className="text-white font-black text-[15px] flex items-center gap-1.5 tracking-wide">
-                  AI Assistant <Sparkles className="w-4 h-4 text-amber-300" />
+                <h3 className="font-arcade text-white text-xs drop-shadow-[2px_2px_0_#000] flex items-center gap-1.5">
+                  TOAD HOUSE AI <MarioStar className="w-4 h-4" />
                 </h3>
-                <p className="text-blue-100 text-[11px] font-semibold mt-0.5 tracking-wider uppercase opacity-90">ผู้ช่วยสอนวิชาตรรกศาสตร์</p>
+                <p className="text-[#FFF59D] text-[11px] font-extrabold drop-shadow-[1px_1px_0_#000]">ผู้ช่วยใบ้ความรู้วิชาตรรกศาสตร์</p>
               </div>
             </div>
             <button 
               onClick={() => setIsOpen(false)}
-              className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
+              className="w-7 h-7 rounded bg-[#F8B800] hover:bg-white border-2 border-black flex items-center justify-center text-black cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
           {/* Messages Area */}
-          <div className="flex-1 overflow-y-auto p-5 space-y-6 bg-slate-50/50 scroll-smooth">
+          <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-[#5C94FC] scroll-smooth">
             {messages.map((msg) => (
-              <div key={msg.id} className={`flex gap-3 ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}>
-                <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 shadow-sm ${
-                  msg.role === 'user' ? 'bg-indigo-100 text-indigo-600' : 'bg-blue-100 text-blue-600'
+              <div key={msg.id} className={`flex gap-2.5 ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}>
+                <div className={`w-9 h-9 rounded-lg border-2 border-black flex items-center justify-center shrink-0 shadow-[2px_2px_0_#000] ${
+                  msg.role === 'user' ? 'bg-[#F8B800]' : 'bg-white'
                 }`}>
-                  {msg.role === 'user' ? <User className="w-4.5 h-4.5" /> : <Bot className="w-4.5 h-4.5" />}
+                  {msg.role === 'user' ? <MarioHero className="w-7 h-7" /> : <SuperMushroom className="w-6 h-6" />}
                 </div>
                 
-                <div className={`px-4 py-3 rounded-[1.25rem] max-w-[85%] text-[13.5px] leading-relaxed shadow-sm ${
+                <div className={`px-3.5 py-2.5 rounded-lg max-w-[82%] text-xs sm:text-[13px] font-bold leading-relaxed border-[3px] border-black shadow-[3px_3px_0_#000] ${
                   msg.role === 'user' 
-                    ? 'bg-indigo-600 text-white rounded-tr-sm' 
-                    : 'bg-white text-slate-700 border border-slate-200/60 rounded-tl-sm'
+                    ? 'bg-[#00A800] text-white' 
+                    : 'bg-[#FFF8E7] text-black'
                 }`}>
                   {msg.role === 'user' ? (
                     msg.content
                   ) : (
-                    <div className="prose prose-sm prose-slate max-w-none prose-p:leading-relaxed prose-pre:bg-slate-50 prose-pre:text-slate-800 prose-pre:border prose-pre:border-slate-200">
+                    <div className="prose prose-sm max-w-none prose-p:leading-relaxed">
                       <ReactMarkdown remarkPlugins={[remarkGfm]}>
                         {msg.content}
                       </ReactMarkdown>
@@ -140,14 +146,12 @@ export default function FloatingChatbot() {
             ))}
             
             {isLoading && (
-              <div className="flex gap-3">
-                <div className="w-9 h-9 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center shrink-0 shadow-sm">
-                  <Bot className="w-4.5 h-4.5" />
+              <div className="flex gap-2.5">
+                <div className="w-9 h-9 rounded-lg bg-white border-2 border-black flex items-center justify-center shrink-0 shadow-[2px_2px_0_#000]">
+                  <SuperMushroom className="w-6 h-6 animate-bounce" />
                 </div>
-                <div className="px-5 py-4 rounded-[1.25rem] bg-white border border-slate-200/60 rounded-tl-sm shadow-sm flex items-center gap-2">
-                  <span className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                  <span className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                  <span className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                <div className="px-4 py-3 rounded-lg bg-[#FFF8E7] border-[3px] border-black shadow-[3px_3px_0_#000] flex items-center gap-1.5 font-arcade text-[10px] text-black">
+                  THINKING...
                 </div>
               </div>
             )}
@@ -155,8 +159,8 @@ export default function FloatingChatbot() {
           </div>
 
           {/* Input Area */}
-          <div className="p-4 bg-white border-t border-slate-100 shrink-0">
-            <div className="relative flex items-center">
+          <div className="p-3 bg-[#C84C0C] border-t-4 border-black shrink-0">
+            <div className="flex items-center gap-2">
               <input
                 type="text"
                 value={input}
@@ -165,15 +169,15 @@ export default function FloatingChatbot() {
                   if (e.key === 'Enter') handleSend();
                 }}
                 placeholder="พิมพ์ถามข้อสงสัยได้เลย..."
-                className="w-full bg-slate-50 border border-slate-200 rounded-full pl-5 pr-14 py-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all shadow-inner"
+                className="flex-1 px-3.5 py-2.5 rounded-lg bg-[#FFF8E7] border-[3px] border-black text-xs sm:text-sm font-extrabold text-black focus:outline-none"
                 disabled={isLoading}
               />
               <button
                 onClick={handleSend}
                 disabled={!input.trim() || isLoading}
-                className="absolute right-2 w-10 h-10 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 rounded-full flex items-center justify-center text-white transition-all shadow-sm hover:scale-105 active:scale-95"
+                className="px-4 py-2.5 rounded-lg bg-[#F8B800] hover:bg-[#FFE047] border-[3px] border-black shadow-[2px_2px_0_#000] text-black font-extrabold flex items-center justify-center disabled:opacity-50 cursor-pointer"
               >
-                {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-4.5 h-4.5 ml-0.5" />}
+                {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
               </button>
             </div>
           </div>

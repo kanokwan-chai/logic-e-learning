@@ -1,31 +1,50 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter, usePathname } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase/client';
 import { useAuthStore } from '@/lib/store/useAuthStore';
-import { Compass, Bell, LogOut } from 'lucide-react';
+import { Bell, LogOut, X } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { useAnnouncements } from '@/lib/hooks/useSupabaseContent';
 import { useLearningStore } from '@/lib/store/useLearningStore';
+import { SuperMushroom, MarioStar } from '@/components/ui/MarioSprites';
+import {
+  playCoinSound,
+  playJumpSound,
+  toggleMarioBGM,
+  toggleSfxMute,
+  isBgmPlaying,
+  isSfxMuted,
+  initMarioAudioSettings,
+} from '@/lib/sound/marioSound';
 
 export default function Navbar() {
-  const router = useRouter();
   const pathname = usePathname();
-  const { role, logout } = useAuthStore();
+  const { logout } = useAuthStore();
   const [googleUser, setGoogleUser] = useState<User | null>(null);
   const [showNotifications, setShowNotifications] = useState(false);
   const { announcements } = useAnnouncements();
   const [dismissedIds, setDismissedIds] = useState<string[]>([]);
+  const [bgm, setBgm] = useState(false);
+  const [muted, setMuted] = useState(false);
 
   useEffect(() => {
-    // Load dismissed announcements from local storage
+    initMarioAudioSettings();
+    setBgm(isBgmPlaying());
+    setMuted(isSfxMuted());
+    const syncAudio = () => {
+      setBgm(isBgmPlaying());
+      setMuted(isSfxMuted());
+    };
+    window.addEventListener('mario-audio-change', syncAudio);
+
     const saved = localStorage.getItem('dismissed_announcements');
     if (saved) {
       try {
         setDismissedIds(JSON.parse(saved));
-      } catch (e) {}
+      } catch (e) { }
     }
 
     supabase.auth.getUser().then(({ data: { user } }) => {
@@ -36,7 +55,10 @@ export default function Navbar() {
       setGoogleUser(session?.user ?? null);
     });
 
-    return () => listener.subscription.unsubscribe();
+    return () => {
+      window.removeEventListener('mario-audio-change', syncAudio);
+      listener.subscription.unsubscribe();
+    };
   }, []);
 
   const displayName = googleUser?.user_metadata?.full_name
@@ -47,7 +69,7 @@ export default function Navbar() {
   const isTeacher = pathname.startsWith('/teacher');
 
   const avatarUrl = googleUser?.user_metadata?.custom_avatar
-    || (isTeacher ? '/images/teacher-avatar.jpg' : null) // Force teacher avatar if in teacher route
+    || (isTeacher ? '/images/teacher-avatar.jpg?v=mario' : null)
     || googleUser?.user_metadata?.avatar_url
     || googleUser?.user_metadata?.picture
     || `https://api.dicebear.com/7.x/initials/svg?seed=${displayName}`;
@@ -62,9 +84,9 @@ export default function Navbar() {
         }).eq('id', session.user.id);
       }
     }
-    
+
     await supabase.auth.signOut();
-    logout(); // Auth store
+    logout();
     window.location.href = '/student/login';
   };
 
@@ -78,67 +100,95 @@ export default function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md border-b-2 border-slate-100 shadow-soft-sm">
-      <div className="w-full h-20 flex items-center justify-between gap-2 px-4 sm:px-5 lg:px-6">
-
-        {/* Brand Logo */}
-        <div className="flex items-center gap-2 sm:gap-3 group min-w-0">
-          <div className="w-10 h-10 sm:w-12 sm:h-12 shrink-0 rounded-2xl bg-gradient-to-br from-primary via-primary-hover to-purple-700 flex items-center justify-center text-white shadow-soft-md group-hover:scale-105 transition-transform border-b-4 border-purple-900">
-            <Compass className="w-6 h-6 sm:w-7 sm:h-7" />
+    <header className="sticky top-0 z-40 w-full bg-[#E52521] border-b-4 border-black shadow-[inset_0_4px_0_#FF7370,0_4px_0_#000]">
+      <div className="w-full h-20 flex items-center justify-between gap-2 px-4 sm:px-6 max-w-[1600px] mx-auto">
+        {/* Clean, Easy-to-Read Brand Logo: Logic E-Learning */}
+        <Link
+          href="/"
+          onClick={() => playCoinSound()}
+          className="flex items-center gap-3 group min-w-0"
+        >
+          <div className="w-11 h-11 sm:w-12 sm:h-12 shrink-0 rounded-xl bg-[#F8B800] border-[3px] border-black shadow-[inset_3px_3px_0_#FFE878,3px_3px_0_#000] flex items-center justify-center group-hover:-translate-y-0.5 transition-transform">
+            <SuperMushroom className="w-8 h-8 sm:w-9 sm:h-9" />
           </div>
-          <div className="min-w-0 flex-1">
-            <span className="font-black text-lg sm:text-2xl text-slate-800 tracking-tight flex items-center gap-1 sm:gap-1.5 whitespace-nowrap">
-              Logic <span className="text-primary font-black hidden xs:inline sm:inline">E-Learning</span>
+          <div className="min-w-0 flex-1 bg-white px-3.5 py-1.5 rounded-xl border-[2.5px] border-black shadow-[3px_3px_0_#000]">
+            <div className="flex items-center gap-2">
+              <span className="font-arcade font-bold text-base sm:text-xl text-slate-900 tracking-tight whitespace-nowrap leading-none">
+                Logic <span className="text-[#E52521]">E-Learning</span>
+              </span>
+              <span className="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 bg-[#80D010] border-2 border-black rounded-full text-[11px] font-bold text-slate-900">
+                <MarioStar className="w-3.5 h-3.5" /> {isTeacher ? 'TEACHER' : 'WORLD 1'}
+              </span>
+            </div>
+            <span className="text-[11px] text-slate-600 font-semibold block truncate mt-0.5">
+              ระบบเรียนรู้ตรรกศาสตร์ ปวช.
             </span>
-            <span className="text-[9px] sm:text-[11px] text-slate-500 font-bold block -mt-1 truncate">ระบบเรียนรู้ตรรกศาสตร์ ปวช.</span>
           </div>
-        </div>
+        </Link>
 
-        {/* Right Section */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0 pr-12 md:pr-0">
+        {/* Right Global Audio + Profile Controls */}
+        <div className="flex items-center gap-2 shrink-0 pr-12 md:pr-0">
+          <button
+            type="button"
+            onClick={() => setBgm(toggleMarioBGM())}
+            className={`px-3 py-2 rounded-xl border-[2.5px] border-black font-bold text-xs flex items-center gap-1 cursor-pointer shadow-[2px_2px_0_#000] active:translate-y-0.5 ${bgm ? 'bg-[#80D010] text-slate-900' : 'bg-[#F8B800] text-slate-900 hover:bg-[#FFE047]'
+              }`}
+            title="เปิด/ปิดเพลงมาริโอ้"
+          >
+            <span>{bgm ? '🎵 เพลง: เปิด' : '🎵 เปิดเพลง'}</span>
+          </button>
 
-          {/* Notifications Bell */}
+          <button
+            type="button"
+            onClick={() => setMuted(toggleSfxMute())}
+            className={`p-2 rounded-xl border-[2.5px] border-black font-bold text-xs cursor-pointer shadow-[2px_2px_0_#000] active:translate-y-0.5 ${muted ? 'bg-slate-700 text-white' : 'bg-white text-slate-900 hover:bg-[#FFD93D]'
+              }`}
+            title={muted ? 'เปิดเสียงเอฟเฟกต์' : 'ปิดเสียงเอฟเฟกต์'}
+          >
+            {muted ? '🔇' : '🔊'}
+          </button>
+
           {googleUser && (
             <div className="relative shrink-0">
               <button
-                onClick={() => setShowNotifications(!showNotifications)}
-                className="p-2 sm:p-3 rounded-2xl bg-slate-100 border-b-2 border-slate-300 hover:bg-slate-200 text-slate-700 transition-all relative flex items-center justify-center"
+                onClick={() => {
+                  playCoinSound();
+                  setShowNotifications(!showNotifications);
+                }}
+                className="p-2 rounded-xl bg-[#F8B800] border-[2.5px] border-black shadow-[2px_2px_0_#000] hover:bg-[#FFE047] text-slate-900 relative flex items-center justify-center cursor-pointer"
                 title="ประกาศ"
               >
                 <Bell className="w-4 h-4 sm:w-5 sm:h-5" />
                 {recentAnnouncements.length > 0 && (
-                  <>
-                    <span className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-rose-500 animate-ping" />
-                    <span className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-rose-500 border-2 border-white" />
-                  </>
+                  <span className="absolute -top-1.5 -right-1.5 px-1.5 min-w-[18px] h-[18px] rounded-full bg-[#00A800] border-2 border-black text-white font-bold text-[10px] flex items-center justify-center">
+                    {recentAnnouncements.length}
+                  </span>
                 )}
               </button>
 
               {showNotifications && (
-                <div className="absolute right-0 mt-3 w-72 sm:w-80 bg-white rounded-3xl shadow-soft-lg border-2 border-slate-100 p-4 z-50 animate-in fade-in slide-in-from-top-2">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                    <h4 className="font-extrabold text-xs text-slate-800">📢 ประกาศจากครู</h4>
-                    {recentAnnouncements.length > 0 && (
-                      <span className="text-[10px] bg-primary text-white font-bold px-2.5 py-0.5 rounded-full">
-                        {recentAnnouncements.length} ใหม่
-                      </span>
-                    )}
+                <div className="absolute right-0 mt-3 w-72 sm:w-80 bg-white border-[3px] border-black rounded-2xl shadow-[6px_6px_0_#000] overflow-hidden z-50">
+                  <div className="bg-[#C84C0C] border-b-[3px] border-black px-4 py-2.5 flex items-center justify-between text-white">
+                    <span className="font-bold text-xs">📢 ประกาศจากครู</span>
+                    <button onClick={() => setShowNotifications(false)} className="hover:text-[#FFD93D]">
+                      <X className="w-4 h-4" />
+                    </button>
                   </div>
-                  <div className="space-y-2 mt-3">
+                  <div className="p-3.5 space-y-2.5">
                     {recentAnnouncements.length === 0 ? (
-                      <p className="text-xs text-slate-400 font-bold text-center py-4">ยังไม่มีประกาศ</p>
+                      <p className="text-xs text-slate-500 font-semibold text-center py-4">ยังไม่มีประกาศใหม่</p>
                     ) : (
                       recentAnnouncements.map((ann) => (
-                        <div key={ann.id} className="p-3 rounded-2xl bg-primary-light/80 border border-primary/30 text-xs relative group pr-8">
+                        <div key={ann.id} className="p-3 rounded-xl bg-[#FFF8E7] border-2 border-black text-xs relative pr-8">
                           <button
                             onClick={() => handleDismiss(ann.id)}
-                            className="absolute top-2 right-2 p-1.5 rounded-full text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-colors"
+                            className="absolute top-2 right-2 p-1 rounded bg-white border border-black text-rose-700"
                             title="รับทราบ/ปิด"
                           >
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                            <X className="w-3 h-3" />
                           </button>
-                          <p className="font-extrabold text-slate-800">{ann.title}</p>
-                          <p className="text-slate-600 text-[11px] mt-0.5 line-clamp-2">{ann.content}</p>
+                          <p className="font-bold text-slate-900">{ann.title}</p>
+                          <p className="text-slate-600 text-xs mt-0.5 line-clamp-2">{ann.content}</p>
                         </div>
                       ))
                     )}
@@ -148,38 +198,40 @@ export default function Navbar() {
             </div>
           )}
 
-          {/* User Profile */}
           {googleUser ? (
-            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-              <Link href="/student/profile" className="flex items-center gap-2.5 hover:opacity-80 transition-opacity">
+            <div className="flex items-center gap-2 shrink-0">
+              <Link
+                href={isTeacher ? '/teacher/dashboard' : '/student/profile'}
+                onClick={() => playCoinSound()}
+                className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-white border-[2.5px] border-black shadow-[2px_2px_0_#000] hover:bg-[#FEF08A] transition-colors"
+              >
                 <img
                   src={avatarUrl}
                   alt={displayName}
-                  className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-2xl bg-slate-100 border-2 border-primary/40 object-cover shadow-soft-sm"
+                  className="w-8 h-8 shrink-0 rounded-lg bg-[#5C94FC] border-2 border-black object-cover"
                   referrerPolicy="no-referrer"
                 />
                 <div className="hidden md:block text-left">
-                  <p className="text-xs font-extrabold text-slate-800 line-clamp-1 max-w-[120px]">{displayName}</p>
-                  <p className="text-[10px] text-slate-500 font-bold">
-                    {pathname.startsWith('/teacher') ? 'ครูผู้สอน' : 'นักเรียน'}
-                  </p>
+                  <p className="text-xs font-bold text-slate-900 line-clamp-1 max-w-[110px]">{displayName}</p>
+                  <p className="text-[10px] text-[#E52521] font-bold">{isTeacher ? 'ครูผู้สอน' : 'นักเรียน'}</p>
                 </div>
               </Link>
 
               <button
                 onClick={handleLogout}
-                className="hidden sm:flex p-2.5 rounded-2xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-colors shrink-0"
+                className="hidden sm:flex p-2 rounded-xl bg-slate-900 hover:bg-black border-2 border-white text-white transition-all shrink-0 cursor-pointer"
                 title="ออกจากระบบ"
               >
-                <LogOut className="w-5 h-5" />
+                <LogOut className="w-4 h-4" />
               </button>
             </div>
           ) : (
             <Link
               href="/student/login"
-              className="px-4 py-2 sm:px-5 sm:py-2.5 rounded-2xl bg-primary text-white text-[10px] sm:text-xs font-extrabold shadow-soft-sm hover:bg-primary-hover transition-colors border-b-4 border-purple-900 shrink-0 whitespace-nowrap"
+              onClick={() => playJumpSound()}
+              className="px-4 py-2 rounded-xl bg-[#F8B800] hover:bg-[#FFE047] border-[2.5px] border-black shadow-[3px_3px_0_#000] text-slate-900 text-xs font-bold shrink-0 whitespace-nowrap"
             >
-              เข้าเรียน
+              ▶ เข้าเรียน
             </Link>
           )}
         </div>

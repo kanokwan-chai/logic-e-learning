@@ -5,36 +5,39 @@ import StudentSidebar from '@/components/layout/StudentSidebar';
 import { MOCK_BADGES } from '@/lib/supabase/mockData';
 import { useLearningStore } from '@/lib/store/useLearningStore';
 import { Award, Lock, CheckCircle2, ShieldAlert, Crown, Table, Brain, Puzzle, Gamepad2, Sparkles } from 'lucide-react';
+import {
+  QuestionBlock,
+  BrickBlock,
+  MarioStar,
+  MarioCloud,
+  MarioTopHUD,
+  MarioGroundStrip,
+} from '@/components/ui/MarioSprites';
+import { useState } from 'react';
+import { playCoinSound } from '@/lib/sound/marioSound';
 
 export default function BadgesPage() {
   useStudentAuth();
-  const { 
-    preKnowledgeResult, 
-    preSkillResult, 
-    completedLessons, 
-    gameResult, 
-    postKnowledgeResult, 
-    postSkillResult 
+  const [coins, setCoins] = useState(5);
+  const {
+    preKnowledgeResult,
+    preSkillResult,
+    completedLessons,
+    gameResult,
+    postKnowledgeResult,
+    postSkillResult
   } = useLearningStore();
 
   const getIcon = (iconName: string) => {
     switch (iconName) {
-      case 'ShieldAlert':
-        return ShieldAlert;
-      case 'Crown':
-        return Crown;
-      case 'Table':
-        return Table;
-      case 'Award':
-        return Award;
-      case 'Brain':
-        return Brain;
-      case 'Puzzle':
-        return Puzzle;
-      case 'Gamepad2':
-        return Gamepad2;
-      default:
-        return Sparkles;
+      case 'ShieldAlert': return ShieldAlert;
+      case 'Crown': return Crown;
+      case 'Table': return Table;
+      case 'Award': return Award;
+      case 'Brain': return Brain;
+      case 'Puzzle': return Puzzle;
+      case 'Gamepad2': return Gamepad2;
+      default: return Sparkles;
     }
   };
 
@@ -51,77 +54,116 @@ export default function BadgesPage() {
   };
 
   const unlockedCount = MOCK_BADGES.filter(b => checkIsUnlocked(b.id)).length;
+  const headerColors = [
+    'bg-[#00A800] text-white',
+    'bg-[#F8B800] text-slate-900',
+    'bg-[#E52521] text-white',
+    'bg-[#C84C0C] text-white',
+    'bg-[#00A800] text-white',
+    'bg-[#F8B800] text-slate-900',
+  ];
 
   return (
-    <div className="min-h-[calc(100vh-80px)] bg-[#F8FAFC] font-sans md:flex md:h-[calc(100vh-80px)] md:overflow-hidden">
+    <div className="min-h-[calc(100vh-84px)] my-2 border-4 border-black rounded-2xl overflow-hidden shadow-[6px_6px_0_#000] md:flex md:h-[calc(100vh-96px)]">
       <StudentSidebar />
 
-      <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6">
-        {/* Header Title */}
-        <div className="p-6 rounded-4xl bg-white border-2 border-slate-200 shadow-soft-sm flex items-center justify-between">
-          <div>
-            <h1 className="text-xl font-black text-slate-800 flex items-center gap-2">
-              <Award className="w-7 h-7 text-purple-600 animate-bounce" /> สะสม Badge ตราสัญลักษณ์นักสืบ ({MOCK_BADGES.length} Badges)
-            </h1>
-            <p className="text-xs text-slate-500 font-bold mt-1">
-              ปลดล็อกตราสัญลักษณ์เกียรติยศ 3D เมื่อทำภารกิจและบทเรียนสำเร็จ
-            </p>
+      <div className="flex-1 flex flex-col overflow-y-auto bg-[#5C94FC] relative">
+        <div className="sticky top-0 z-30">
+          <MarioTopHUD
+            world="ITEMS"
+            coins={coins}
+            score={unlockedCount * 300}
+            onAddCoin={() => setCoins((c) => c + 1)}
+          />
+        </div>
+
+        <div className="pointer-events-none select-none">
+          <div className="absolute top-20 right-10 opacity-90 animate-pixel-float">
+            <MarioCloud className="w-28 h-14" />
+          </div>
+        </div>
+
+        <div className="relative z-10 flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-6xl w-full mx-auto">
+          <div className="flex items-center justify-center gap-1.5">
+            <BrickBlock size="sm" />
+            <QuestionBlock size="sm" onCoin={() => setCoins((c) => c + 1)} />
+            <BrickBlock size="sm" />
           </div>
 
-          <span className="px-4 py-2 rounded-2xl bg-purple-100 border-2 border-purple-200 text-purple-900 font-black text-xs">
-            ปลดล็อกแล้ว {unlockedCount}/{MOCK_BADGES.length} ตรา
-          </span>
-        </div>
-
-        {/* 6 Badges Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {MOCK_BADGES.map((badge) => {
-            const isUnlocked = checkIsUnlocked(badge.id);
-            const Icon = getIcon(badge.icon_name);
-
-            return (
-              <div
-                key={badge.id}
-                className={`p-6 rounded-4xl border-2 transition-all flex flex-col items-center text-center space-y-3 relative overflow-hidden ${
-                  isUnlocked
-                    ? 'bg-white border-purple-300 border-b-8 border-b-purple-400 shadow-soft-md hover:scale-105'
-                    : 'bg-slate-50/90 border-slate-200 border-b-6 border-b-slate-300 opacity-60 grayscale'
-                }`}
-              >
-                {/* Status indicator */}
-                {isUnlocked ? (
-                  <span className="absolute top-3 right-3 text-emerald-500 bg-emerald-100 p-1 rounded-full border border-emerald-300">
-                    <CheckCircle2 className="w-4 h-4" />
-                  </span>
-                ) : (
-                  <span className="absolute top-3 right-3 text-slate-400 bg-slate-200 p-1 rounded-full border border-slate-300">
-                    <Lock className="w-4 h-4" />
-                  </span>
-                )}
-
-                {/* 3D Shiny Badge Icon Frame */}
-                <div
-                  className={`w-20 h-20 rounded-3xl flex items-center justify-center shadow-soft-md ${
-                    isUnlocked
-                      ? 'bg-gradient-to-br from-purple-500 via-primary to-purple-800 text-white ring-8 ring-purple-100 border-b-4 border-purple-950 animate-pulse'
-                      : 'bg-slate-200 text-slate-400 border-b-4 border-slate-300'
-                  }`}
-                >
-                  <Icon className="w-10 h-10" />
+          <div className="bg-[#E52521] border-4 border-black rounded-2xl p-2.5 shadow-[inset_0_4px_0_#FF7370,6px_6px_0_#000]">
+            <div className="bg-white border-[3px] border-black rounded-xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <div className="w-14 h-14 rounded-xl bg-[#FEF08A] border-[2.5px] border-black shadow-[3px_3px_0_#000] flex items-center justify-center shrink-0">
+                  <MarioStar className="w-9 h-9 animate-bounce" />
                 </div>
-
                 <div>
-                  <h3 className="font-black text-sm text-slate-800">{badge.name}</h3>
-                  <p className="text-[11px] text-slate-600 font-medium mt-1 leading-snug">{badge.description}</p>
-                </div>
-
-                <div className="pt-2 text-[10px] text-slate-500 font-bold border-t border-slate-100 w-full">
-                  เงื่อนไข: {badge.criteria}
+                  <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+                    🏅 คลังสะสมตราเกียรติยศ ({MOCK_BADGES.length} Badges)
+                  </h1>
+                  <p className="text-xs sm:text-sm text-slate-600 font-medium mt-0.5">
+                    ปลดล็อกไอเทมตราสัญลักษณ์เมื่อเคลียร์ภารกิจและบทเรียนสำเร็จ!
+                  </p>
                 </div>
               </div>
-            );
-          })}
+
+              <span className="px-4 py-2 rounded-xl bg-[#D9F99D] border-[2.5px] border-black text-slate-900 font-bold text-xs sm:text-sm shrink-0 self-start sm:self-center shadow-[2px_2px_0_#000]">
+                ★ ปลดล็อกแล้ว {unlockedCount}/{MOCK_BADGES.length} ตรา
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {MOCK_BADGES.map((badge, index) => {
+              const isUnlocked = checkIsUnlocked(badge.id);
+              const Icon = getIcon(badge.icon_name);
+              const hColor = headerColors[index % headerColors.length];
+
+              return (
+                <div
+                  key={badge.id}
+                  onClick={() => isUnlocked && playCoinSound()}
+                  className={`rounded-2xl border-[3px] border-black overflow-hidden transition-all flex flex-col text-center ${
+                    isUnlocked
+                      ? 'bg-white shadow-[5px_5px_0_#000] hover:-translate-y-1 cursor-pointer'
+                      : 'bg-slate-100 opacity-75 shadow-[3px_3px_0_#000]'
+                  }`}
+                >
+                  <div className={`${isUnlocked ? hColor : 'bg-slate-300 text-slate-700'} border-b-[3px] border-black px-4 py-2 font-bold text-xs flex items-center justify-between`}>
+                    <span>ITEM #{index + 1}</span>
+                    {isUnlocked ? (
+                      <span className="flex items-center gap-1"><CheckCircle2 className="w-3.5 h-3.5" /> ปลดล็อกแล้ว</span>
+                    ) : (
+                      <span className="flex items-center gap-1"><Lock className="w-3.5 h-3.5" /> ล็อกอยู่</span>
+                    )}
+                  </div>
+
+                  <div className="p-6 flex-1 flex flex-col items-center justify-between space-y-3">
+                    <div
+                      className={`w-20 h-20 rounded-2xl border-[3px] border-black flex items-center justify-center ${
+                        isUnlocked
+                          ? 'bg-[#FEF08A] text-[#E52521] shadow-[3px_3px_0_#000]'
+                          : 'bg-slate-200 text-slate-400'
+                      }`}
+                    >
+                      <Icon className="w-10 h-10" />
+                    </div>
+
+                    <div>
+                      <h3 className="font-extrabold text-base text-slate-900">{badge.name}</h3>
+                      <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">{badge.description}</p>
+                    </div>
+
+                    <div className="pt-2.5 text-xs text-slate-700 font-bold border-t-2 border-dashed border-slate-200 w-full">
+                      🎯 เงื่อนไข: {badge.criteria}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
+
+        <MarioGroundStrip />
       </div>
     </div>
   );

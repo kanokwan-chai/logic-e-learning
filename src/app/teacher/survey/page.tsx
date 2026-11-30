@@ -9,6 +9,7 @@ import {
 import { supabase } from '@/lib/supabase/client';
 import * as XLSX from 'xlsx';
 import { INITIAL_SURVEY_CONFIG, SurveyConfig, SurveyDimension, SurveyQuestionItem } from '@/lib/constants/surveyData';
+import { MarioGroundStrip, MarioTopHUD } from '@/components/ui/MarioSprites';
 
 type SurveyResponse = {
   id: string;
@@ -360,121 +361,127 @@ export default function TeacherSurveyPage() {
   );
 
   return (
-    <div className="min-h-[calc(100vh-140px)] bg-[#F8FAFC] font-sans md:flex md:h-[calc(100vh-140px)] md:overflow-hidden rounded-3xl shadow-sm border border-slate-200">
+    <div className="min-h-[calc(100vh-84px)] my-2 border-4 border-black rounded-2xl overflow-hidden shadow-[6px_6px_0_#000] md:flex md:h-[calc(100vh-96px)]">
       <TeacherSidebar />
 
-      <div className="flex-1 flex flex-col md:h-full overflow-hidden">
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
-          <div className="max-w-5xl mx-auto space-y-6 pb-20">
+      <div className="flex-1 flex flex-col md:h-full overflow-y-auto bg-[#5C94FC] relative">
+        <div className="sticky top-0 z-30">
+          <MarioTopHUD world="SURVEY" coins={responses.length} score={responses.length * 100} />
+        </div>
+
+        <div className="flex-1 p-4 sm:p-6 lg:p-8">
+          <div className="max-w-5xl mx-auto space-y-6 pb-8">
             
             {/* Header with Title and Role Pill */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <h1 className="text-2xl sm:text-3xl font-black text-slate-800 tracking-tight">
-                  ประเมินความพึงพอใจ
-                </h1>
-                <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-600 font-bold text-xs border border-blue-200">
-                  สถานะ: ผู้สอน
-                </span>
-              </div>
-
-              {/* Top Action Tabs */}
-              <div className="flex items-center gap-2">
-                <div className="bg-slate-100 p-1 rounded-2xl flex gap-1">
-                  <button 
-                    onClick={() => setActiveTab('questions')}
-                    className={`px-5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                      activeTab === 'questions' 
-                        ? 'bg-white text-blue-600 shadow-sm' 
-                        : 'text-slate-600 hover:bg-slate-200/60'
-                    }`}
-                  >
-                    จัดการคำถาม 5 ด้าน
-                  </button>
-                  <button 
-                    onClick={() => setActiveTab('results')}
-                    className={`px-5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                      activeTab === 'results' 
-                        ? 'bg-white text-blue-600 shadow-sm' 
-                        : 'text-slate-600 hover:bg-slate-200/60'
-                    }`}
-                  >
-                    ผลการประเมิน ({responses.length})
-                  </button>
+            <div className="bg-[#E52521] border-4 border-black rounded-2xl p-2.5 shadow-[inset_0_4px_0_#FF7370,6px_6px_0_#000]">
+              <div className="p-5 sm:p-6 bg-white border-[3px] border-black rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3 flex-wrap">
+                  <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+                    ⭐ ประเมินความพึงพอใจ
+                  </h1>
+                  <span className="px-3 py-1 rounded-full bg-[#FEF08A] border-2 border-black text-slate-900 font-bold text-xs">
+                    สถานะ: ครูผู้สอน
+                  </span>
                 </div>
 
-                <button
-                  onClick={() => {
-                    if (confirm('คุณต้องการรีเซ็ตแบบประเมินเป็นค่าเริ่มต้น (ตาม PDF) ใช่หรือไม่?')) {
-                      localStorage.removeItem('survey_global_config');
-                      setConfig(INITIAL_SURVEY_CONFIG);
-                      alert('รีเซ็ตแบบประเมินเป็นค่าเริ่มต้นเรียบร้อยแล้ว');
-                    }
-                  }}
-                  className="px-4 py-2.5 rounded-2xl bg-orange-50 text-orange-600 border border-orange-200 hover:bg-orange-100 font-bold text-xs transition-all shadow-soft-xs cursor-pointer active:scale-95"
-                >
-                  รีเซ็ตค่าเริ่มต้น
-                </button>
-                <button
-                  onClick={() => fetchResponses(true)}
-                  disabled={refreshing}
-                  className="p-2.5 rounded-2xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 transition-all shadow-soft-xs cursor-pointer active:scale-95"
-                  title="รีเฟรชข้อมูล"
-                >
-                  <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
-                </button>
+                {/* Top Action Tabs */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="bg-[#FFFDF7] p-1 rounded-lg border-2 border-[#2D2A4A] flex gap-1">
+                    <button 
+                      onClick={() => setActiveTab('questions')}
+                      className={`px-4 py-1.5 rounded text-xs font-extrabold transition-all cursor-pointer ${
+                        activeTab === 'questions' 
+                          ? 'bg-[#FFD93D] text-[#2D2A4A] border border-[#2D2A4A]' 
+                          : 'text-slate-600 hover:bg-[#EEF2FF]'
+                      }`}
+                    >
+                      จัดการคำถาม 5 ด้าน
+                    </button>
+                    <button 
+                      onClick={() => setActiveTab('results')}
+                      className={`px-4 py-1.5 rounded text-xs font-extrabold transition-all cursor-pointer ${
+                        activeTab === 'results' 
+                          ? 'bg-[#FFD93D] text-[#2D2A4A] border border-[#2D2A4A]' 
+                          : 'text-slate-600 hover:bg-[#EEF2FF]'
+                      }`}
+                    >
+                      ผลการประเมิน ({responses.length})
+                    </button>
+                  </div>
+
+                  <button
+                    onClick={() => {
+                      if (confirm('คุณต้องการรีเซ็ตแบบประเมินเป็นค่าเริ่มต้น (ตาม PDF) ใช่หรือไม่?')) {
+                        localStorage.removeItem('survey_global_config');
+                        setConfig(INITIAL_SURVEY_CONFIG);
+                        alert('รีเซ็ตแบบประเมินเป็นค่าเริ่มต้นเรียบร้อยแล้ว');
+                      }
+                    }}
+                    className="px-3.5 py-2 rounded-lg bg-[#FEF3C7] text-[#92400E] border-2 border-[#2D2A4A] shadow-pixel-xs hover:bg-[#FDE68A] font-extrabold text-xs cursor-pointer"
+                  >
+                    รีเซ็ตค่าเริ่มต้น
+                  </button>
+                  <button
+                    onClick={() => fetchResponses(true)}
+                    disabled={refreshing}
+                    className="p-2 rounded-lg bg-white border-2 border-[#2D2A4A] shadow-pixel-xs hover:bg-[#EEF2FF] text-[#2D2A4A] cursor-pointer"
+                    title="รีเฟรชข้อมูล"
+                  >
+                    <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+                  </button>
+                </div>
               </div>
             </div>
 
-            {/* Questions Tab (Design matches screenshot) */}
+            {/* Questions Tab */}
             {activeTab === 'questions' && (
               <div className="space-y-6">
                 
                 {/* 1. Header and Description Card */}
-                <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-100 space-y-5">
-                  <h2 className="text-base font-black text-slate-800">หัวข้อและคำชี้แจงแบบประเมิน</h2>
+                <div className="pixel-card bg-white p-6 sm:p-8 space-y-5">
+                  <h2 className="text-base font-black text-[#2D2A4A]">หัวข้อและคำชี้แจงแบบประเมิน</h2>
                   
                   <div className="space-y-2">
-                    <label className="text-xs font-bold text-slate-600">ชื่อแบบประเมิน (Title)</label>
+                    <label className="text-xs font-extrabold text-[#2D2A4A]">ชื่อแบบประเมิน (Title)</label>
                     <input 
                       type="text" 
                       value={config.title}
                       onChange={(e) => setConfig({ ...config, title: e.target.value })}
                       placeholder="ระบุชื่อแบบประเมิน..."
-                      className="w-full bg-[#F8FAFC] border border-slate-200 rounded-2xl px-4 py-3.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+                      className="pixel-input w-full px-4 py-3 text-sm font-bold text-[#2D2A4A]"
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-xs font-bold text-slate-600">คำชี้แจงสำหรับผู้เรียน (Description)</label>
+                    <label className="text-xs font-extrabold text-[#2D2A4A]">คำชี้แจงสำหรับผู้เรียน (Description)</label>
                     <textarea 
                       rows={3}
                       value={config.description}
                       onChange={(e) => setConfig({ ...config, description: e.target.value })}
                       placeholder="ระบุคำชี้แจงสำหรับผู้เรียน..."
-                      className="w-full bg-[#F8FAFC] border border-slate-200 rounded-2xl p-4 text-xs font-medium text-slate-700 leading-relaxed focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all resize-none"
+                      className="pixel-input w-full p-4 text-xs font-bold text-[#2D2A4A] leading-relaxed resize-none"
                     />
                   </div>
                 </div>
 
                 {/* 2. Five Dimension Cards */}
                 {config.dimensions.map((dim) => (
-                  <div key={dim.id} className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-100 space-y-4">
-                    <div className="flex items-start justify-between gap-4 border-b border-slate-50 pb-4">
+                  <div key={dim.id} className="pixel-card bg-white p-6 sm:p-8 space-y-4">
+                    <div className="flex items-start justify-between gap-4 border-b-2 border-dashed border-slate-200 pb-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-2xl bg-blue-100 text-blue-700 font-black text-sm flex items-center justify-center shrink-0">
+                        <div className="w-9 h-9 rounded-lg bg-[#FFD93D] border-2 border-[#2D2A4A] text-[#2D2A4A] font-pixel font-bold text-sm flex items-center justify-center shrink-0">
                           {dim.id}
                         </div>
                         <div>
-                          <h3 className="font-extrabold text-slate-800 text-base">{dim.title}</h3>
-                          <p className="text-xs text-slate-400 font-medium">{dim.subtitle || 'คำอธิบายย่อย...'}</p>
+                          <h3 className="font-black text-[#2D2A4A] text-base">{dim.title}</h3>
+                          <p className="text-xs text-slate-500 font-bold">{dim.subtitle || 'คำอธิบายย่อย...'}</p>
                         </div>
                       </div>
 
                       <button
                         type="button"
                         onClick={() => handleAddQuestion(dim.id)}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-50 hover:bg-blue-100 text-blue-600 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0"
+                        className="pixel-btn-white px-3.5 py-2 text-xs font-extrabold flex items-center gap-1.5 shrink-0"
                       >
                         <Plus className="w-3.5 h-3.5" /> เพิ่มข้อคำถาม
                       </button>
@@ -485,24 +492,24 @@ export default function TeacherSurveyPage() {
                       {dim.questions.map((q, idx) => (
                         <div 
                           key={q.id}
-                          className="flex items-center justify-between p-3.5 sm:p-4 rounded-2xl bg-[#F8FAFC] border border-slate-100 hover:border-blue-200 transition-all gap-3 group"
+                          className="flex items-center justify-between p-3 sm:p-3.5 rounded-lg bg-[#FFFDF7] border-2 border-[#2D2A4A] gap-3 group"
                         >
                           <div className="flex items-center gap-3 flex-1">
-                            <span className="w-6 h-6 rounded-full bg-slate-200 text-slate-600 text-xs font-black flex items-center justify-center shrink-0">
+                            <span className="w-6 h-6 rounded bg-[#EEF2FF] border border-[#2D2A4A] text-[#2D2A4A] font-pixel text-xs font-bold flex items-center justify-center shrink-0">
                               {idx + 1}
                             </span>
                             <input
                               type="text"
                               value={q.text}
                               onChange={(e) => handleEditQuestion(dim.id, q.id, e.target.value)}
-                              className="w-full bg-transparent border-none text-xs sm:text-sm font-bold text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-400 rounded-lg px-1 py-0.5"
+                              className="w-full bg-transparent border-none text-xs sm:text-sm font-bold text-[#2D2A4A] focus:outline-none focus:ring-1 focus:ring-[#6366F1] rounded px-1 py-0.5"
                             />
                           </div>
 
                           <button
                             type="button"
                             onClick={() => handleDeleteQuestion(dim.id, q.id)}
-                            className="p-1.5 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                            className="p-1.5 text-rose-600 hover:bg-rose-100 rounded border border-transparent hover:border-[#2D2A4A] transition-colors cursor-pointer"
                             title="ลบคำถาม"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -514,10 +521,10 @@ export default function TeacherSurveyPage() {
                 ))}
 
                 {/* Floating / Bottom Save Bar */}
-                <div className="sticky bottom-6 z-20 bg-white/95 backdrop-blur-md rounded-2xl p-4 border border-slate-200 shadow-soft-lg flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-2 text-xs font-bold text-slate-500">
+                <div className="sticky bottom-6 z-20 bg-[#FFFDF7] rounded-xl p-4 border-[3px] border-[#2D2A4A] shadow-pixel flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-2 text-xs font-extrabold text-[#2D2A4A]">
                     {saveSuccess ? (
-                      <span className="text-emerald-600 flex items-center gap-1.5">
+                      <span className="text-[#065F46] flex items-center gap-1.5">
                         <CheckCircle2 className="w-4 h-4" /> บันทึกการเปลี่ยนแปลงเรียบร้อยแล้ว!
                       </span>
                     ) : (
@@ -528,7 +535,7 @@ export default function TeacherSurveyPage() {
                   <button
                     onClick={handleSaveConfig}
                     disabled={isSaving}
-                    className="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-bold text-xs shadow-soft-sm transition-all flex items-center gap-2 cursor-pointer"
+                    className="pixel-btn-sunny px-6 py-3 text-xs font-extrabold flex items-center gap-2"
                   >
                     <Save className="w-4 h-4" />
                     {isSaving ? 'กำลังบันทึก...' : 'บันทึกการเปลี่ยนแปลง'}
@@ -544,54 +551,54 @@ export default function TeacherSurveyPage() {
                 
                 {/* Stats summary */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 flex items-center gap-5">
-                    <div className="w-14 h-14 rounded-2xl bg-blue-50 flex items-center justify-center shrink-0">
-                      <FileSpreadsheet className="w-7 h-7 text-blue-600" />
+                  <div className="pixel-card bg-[#EEF2FF] p-6 flex items-center gap-5">
+                    <div className="w-14 h-14 rounded-xl bg-white border-2 border-[#2D2A4A] shadow-pixel-xs flex items-center justify-center shrink-0">
+                      <FileSpreadsheet className="w-7 h-7 text-[#6366F1]" />
                     </div>
                     <div>
-                      <p className="text-xs font-bold text-slate-500">จำนวนผู้ตอบแบบประเมินทั้งหมด</p>
-                      <h2 className="text-3xl font-black text-slate-800 mt-1">
-                        {totalResponses} <span className="text-sm font-bold text-slate-400">คน</span>
+                      <p className="text-xs font-extrabold text-[#2D2A4A]">จำนวนผู้ตอบแบบประเมินทั้งหมด</p>
+                      <h2 className="text-3xl font-pixel font-bold text-[#2D2A4A] mt-1">
+                        {totalResponses} <span className="text-sm font-sans font-bold text-slate-600">คน</span>
                       </h2>
                     </div>
                   </div>
                   
-                  <div className="bg-white rounded-3xl p-6 shadow-sm border border-amber-100 flex items-center gap-5">
-                    <div className="w-14 h-14 rounded-2xl bg-amber-50 flex items-center justify-center shrink-0">
-                      <Star className="w-7 h-7 text-amber-500 fill-amber-500" />
+                  <div className="pixel-card bg-[#FEF3C7] p-6 flex items-center gap-5">
+                    <div className="w-14 h-14 rounded-xl bg-white border-2 border-[#2D2A4A] shadow-pixel-xs flex items-center justify-center shrink-0">
+                      <Star className="w-7 h-7 text-[#D97706] fill-[#FFD93D]" />
                     </div>
                     <div>
-                      <p className="text-xs font-bold text-slate-500">ความพึงพอใจเฉลี่ยรวมทุกด้าน</p>
-                      <h2 className="text-3xl font-black text-slate-800 mt-1">
-                        {averageRating.toFixed(2)} <span className="text-sm font-bold text-slate-400">/ 5.00</span>
+                      <p className="text-xs font-extrabold text-[#2D2A4A]">ความพึงพอใจเฉลี่ยรวมทุกด้าน</p>
+                      <h2 className="text-3xl font-pixel font-bold text-[#2D2A4A] mt-1">
+                        {averageRating.toFixed(2)} <span className="text-sm font-pixel text-slate-600">/ 5.00</span>
                       </h2>
                     </div>
                   </div>
                 </div>
 
                 {/* Dimension Breakdown Cards */}
-                <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 space-y-4">
-                  <h3 className="text-sm font-black text-slate-800 flex items-center gap-2">
-                    <Layers className="w-4 h-4 text-blue-600" /> สรุปผลคะแนนเฉลี่ยแยกตาม 5 ด้าน
+                <div className="pixel-card bg-white p-6 space-y-4">
+                  <h3 className="text-sm font-black text-[#2D2A4A] flex items-center gap-2">
+                    <Layers className="w-4 h-4 text-[#6366F1]" /> สรุปผลคะแนนเฉลี่ยแยกตาม 5 ด้าน
                   </h3>
                   
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     {config.dimensions.map((dim) => {
                       const avg = getDimensionAverage(dim);
                       return (
-                        <div key={dim.id} className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
+                        <div key={dim.id} className="p-4 rounded-lg bg-[#FFFDF7] border-2 border-[#2D2A4A] shadow-pixel-xs space-y-2">
                           <div className="flex items-center justify-between">
-                            <span className="text-xs font-black text-blue-700 bg-blue-100 px-2 py-0.5 rounded-lg">
-                              ด้านที่ {dim.id}
+                            <span className="text-[11px] font-pixel font-bold text-[#2D2A4A] bg-[#FFD93D] border border-[#2D2A4A] px-2 py-0.5 rounded">
+                              PART 0{dim.id}
                             </span>
-                            <span className="text-xs font-mono font-black text-slate-700">
+                            <span className="text-xs font-pixel font-bold text-[#6366F1]">
                               {avg.toFixed(2)} / 5.00
                             </span>
                           </div>
-                          <p className="text-xs font-bold text-slate-800 line-clamp-1">{dim.title}</p>
-                          <div className="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
+                          <p className="text-xs font-extrabold text-[#2D2A4A] line-clamp-1">{dim.title}</p>
+                          <div className="w-full bg-white border-2 border-[#2D2A4A] rounded-sm h-3 p-0.5">
                             <div 
-                              className="bg-blue-600 h-full rounded-full transition-all"
+                              className="bg-[#34D399] h-full transition-all"
                               style={{ width: `${(avg / 5) * 100}%` }}
                             />
                           </div>
@@ -602,48 +609,48 @@ export default function TeacherSurveyPage() {
                 </div>
 
                 {/* Export Buttons */}
-                <div className="bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-50 rounded-3xl p-5 border border-emerald-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="pixel-card bg-[#D1FAE5] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-sm">
+                    <div className="w-11 h-11 rounded-lg bg-white border-2 border-[#2D2A4A] text-[#065F46] flex items-center justify-center shrink-0">
                       <FileSpreadsheet className="w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="font-extrabold text-slate-800 text-xs sm:text-sm">ดาวน์โหลดรายงานผลแบบประเมิน</h3>
-                      <p className="text-[11px] text-slate-600 font-medium">ส่งออกไฟล์ข้อมูลสรุปแบบประเมินรายคนและค่าเฉลี่ย 5 ด้าน</p>
+                      <h3 className="font-black text-[#2D2A4A] text-xs sm:text-sm">ดาวน์โหลดรายงานผลแบบประเมิน</h3>
+                      <p className="text-[11px] text-[#065F46] font-bold">ส่งออกไฟล์ข้อมูลสรุปแบบประเมินรายคนและค่าเฉลี่ย 5 ด้าน</p>
                     </div>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       onClick={handleExportExcel}
-                      className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs transition-all flex items-center gap-2 shadow-sm cursor-pointer"
+                      className="pixel-btn-sunny px-4 py-2.5 text-xs font-extrabold flex items-center gap-2"
                     >
                       <Download className="w-4 h-4" /> ส่งออก Excel (.xlsx)
                     </button>
                     <button
                       onClick={handleExportCSV}
-                      className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 active:scale-95 text-slate-700 font-bold text-xs transition-all flex items-center gap-2 border border-slate-200 cursor-pointer"
+                      className="pixel-btn-white px-4 py-2.5 text-xs font-extrabold flex items-center gap-2"
                     >
-                      <FileText className="w-4 h-4 text-slate-500" /> ส่งออก CSV (.csv)
+                      <FileText className="w-4 h-4" /> ส่งออก CSV (.csv)
                     </button>
                   </div>
                 </div>
 
                 {/* Submissions List */}
-                <div className="bg-white rounded-3xl shadow-sm border border-slate-100 p-6 space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
-                    <h3 className="font-black text-slate-800 text-sm">
+                <div className="pixel-card bg-white p-6 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b-2 border-dashed border-slate-200 pb-3">
+                    <h3 className="font-black text-[#2D2A4A] text-sm">
                       รายการผู้ตอบแบบประเมิน ({filteredResponses.length} รายการ)
                     </h3>
 
-                    <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs">
+                    <div className="flex items-center gap-2 pixel-input px-3 py-1.5 text-xs">
                       <Search className="w-3.5 h-3.5 text-slate-400" />
                       <input
                         type="text"
                         placeholder="ค้นหาชื่อนักเรียน..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="bg-transparent border-0 focus:outline-none text-xs font-bold text-slate-700 placeholder:text-slate-400"
+                        className="bg-transparent border-0 focus:outline-none text-xs font-bold text-[#2D2A4A] placeholder:text-slate-400"
                       />
                     </div>
                   </div>
@@ -651,29 +658,28 @@ export default function TeacherSurveyPage() {
                   {loading ? (
                     <div className="py-10 text-center text-slate-400 font-bold text-xs">กำลังโหลดข้อมูล...</div>
                   ) : filteredResponses.length === 0 ? (
-                    <div className="py-10 text-center text-slate-400 font-bold text-xs bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200">
+                    <div className="py-10 text-center text-slate-400 font-bold text-xs bg-[#FFFDF7] rounded-lg border-2 border-dashed border-slate-300">
                       {searchQuery ? 'ไม่พบนักเรียนตามคำค้นหา' : 'ยังไม่มีผู้ตอบแบบประเมินในระบบ'}
                     </div>
                   ) : (
                     <div className="space-y-3">
                       {filteredResponses.map((r, i) => (
-                        <div key={r.id} className="p-4 rounded-2xl border border-slate-100 bg-[#F8FAFC] space-y-3">
+                        <div key={r.id} className="p-4 rounded-lg border-2 border-[#2D2A4A] bg-[#FFFDF7] shadow-pixel-xs space-y-3">
                           <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-                            <span className="font-extrabold text-xs text-slate-800 flex items-center gap-2">
-                              <span className="w-5 h-5 rounded-md bg-blue-100 text-blue-700 text-[10px] flex items-center justify-center font-black">
+                            <span className="font-extrabold text-xs text-[#2D2A4A] flex items-center gap-2">
+                              <span className="w-6 h-6 rounded bg-[#FFD93D] border border-[#2D2A4A] text-[#2D2A4A] font-pixel text-[10px] flex items-center justify-center font-bold">
                                 {filteredResponses.length - i}
                               </span>
                               {r.student_name || 'ไม่ระบุชื่อ'}
                             </span>
-                            <span className="text-[10px] font-bold text-slate-400">
+                            <span className="text-[10px] font-bold text-slate-500">
                               {new Date(r.created_at).toLocaleString('th-TH')}
                             </span>
                           </div>
                           
-                          {/* Student's feedback text if any */}
                           {r.responses && r.responses['feedback_text'] && (
-                            <div className="text-xs bg-white p-3 rounded-xl border border-slate-200 text-slate-700">
-                              <span className="font-bold text-blue-600">ข้อเสนอแนะ:</span> {String(r.responses['feedback_text'])}
+                            <div className="text-xs bg-white p-3 rounded-lg border-2 border-[#2D2A4A] text-[#2D2A4A] font-bold">
+                              <span className="font-extrabold text-[#6366F1]">💬 ข้อเสนอแนะ:</span> {String(r.responses['feedback_text'])}
                             </div>
                           )}
                         </div>
@@ -687,6 +693,8 @@ export default function TeacherSurveyPage() {
 
           </div>
         </div>
+
+        <MarioGroundStrip />
       </div>
     </div>
   );

@@ -4,14 +4,14 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
 import StudentSidebar from '@/components/layout/StudentSidebar';
-import Link from 'next/link';
-import { Loader2, Save, CheckCircle2, User, Trophy, Clock, Medal } from 'lucide-react';
+import { Loader2, Save } from 'lucide-react';
 import { useLearningStore } from '@/lib/store/useLearningStore';
+import { PixelStar, PixelTrophy, PixelHeart } from '@/components/ui/PixelIcons';
 
 const AVATAR_OPTIONS = [
   { id: 'google', label: 'รูปโปรไฟล์เดิม', img: '' },
-  { id: 'boy', label: 'นักเรียนชาย', img: '/images/student-avatar-boy.jpg' },
-  { id: 'girl', label: 'นักเรียนหญิง', img: '/images/student-avatar.jpg' }
+  { id: 'boy', label: 'นักสืบชาย', img: '/images/student-avatar-boy.jpg?v=mario' },
+  { id: 'girl', label: 'นักสืบหญิง', img: '/images/student-avatar.jpg?v=mario' }
 ];
 
 export default function StudentProfilePage() {
@@ -39,9 +39,9 @@ export default function StudentProfilePage() {
       });
 
       const currentAvatar = user.user_metadata?.custom_avatar;
-      if (currentAvatar === '/images/student-avatar-boy.jpg') {
+      if (currentAvatar?.startsWith('/images/student-avatar-boy.jpg')) {
         setSelectedAvatar('boy');
-      } else if (currentAvatar === '/images/student-avatar.jpg') {
+      } else if (currentAvatar?.startsWith('/images/student-avatar.jpg')) {
         setSelectedAvatar('girl');
       } else {
         setSelectedAvatar('google');
@@ -70,7 +70,6 @@ export default function StudentProfilePage() {
 
     const finalAvatar = selectedAvatar === 'google' ? (googleUser?.avatar || '') : AVATAR_OPTIONS.find(a => a.id === selectedAvatar)?.img;
 
-    // Update avatar in auth metadata instead of students table
     const { error: authError } = await supabase.auth.updateUser({
       data: { custom_avatar: finalAvatar }
     });
@@ -79,156 +78,170 @@ export default function StudentProfilePage() {
       console.error("Supabase Error:", authError);
       setError(`เกิดข้อผิดพลาดในการบันทึกข้อมูล: ${authError.message}`);
     } else {
-      setSuccess('อัปเดตข้อมูลส่วนตัวสำเร็จ!');
+      setSuccess('★ อัปเดตข้อมูลตัวละครสำเร็จ!');
       setTimeout(() => setSuccess(''), 3000);
-      
-      // Update global navbar by forcing a refresh or state sync if needed.
-      // We don't overwrite googleUser.avatar because it represents the original Google photo.
     }
     setSaving(false);
   };
 
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    router.replace('/student/login');
-  };
-
   if (loading) {
     return (
-      <div className="flex h-screen bg-[#F8FAFC] items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      <div className="min-h-[calc(100vh-84px)] my-2 pixel-window flex items-center justify-center pixel-polka-bg">
+        <Loader2 className="w-8 h-8 animate-spin text-[#6366F1]" />
       </div>
     );
   }
 
   return (
-    <div className="flex h-screen bg-[#F8FAFC] overflow-hidden font-sans">
+    <div className="min-h-[calc(100vh-84px)] my-2 pixel-window md:flex md:h-[calc(100vh-96px)] md:overflow-hidden">
       <StudentSidebar />
 
-      <div className="flex-1 flex flex-col h-full overflow-hidden">
+      <div className="flex-1 flex flex-col h-full overflow-hidden pixel-polka-bg">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+          <div className="max-w-4xl mx-auto space-y-6">
 
-
-        {/* Main Content Scrollable Area */}
-        <div className="flex-1 overflow-y-auto p-8">
-          <div className="max-w-4xl mx-auto space-y-8">
-            
             {/* Header */}
-            <div>
-              <h1 className="text-3xl font-black text-slate-800 tracking-tight">ข้อมูลส่วนตัว</h1>
-              <p className="text-slate-500 font-medium mt-1">จัดการโปรไฟล์และการตั้งค่าบัญชีของคุณ</p>
+            <div className="pixel-window">
+              <div className="pixel-window-bar">
+                <span className="font-pixel">👤 CHARACTER SHEET • PLAYER PROFILE</span>
+                <PixelHeart className="w-3.5 h-3.5" />
+              </div>
+              <div className="p-6 bg-white">
+                <h1 className="text-2xl sm:text-3xl font-black text-[#2D2A4A]">ข้อมูลตัวละครผู้เล่น</h1>
+                <p className="text-xs sm:text-sm text-slate-600 font-bold mt-1">จัดการรูปตัวละครและดูสรุปผลงานสะสมของคุณ</p>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              
-              {/* Left Column: Form */}
-              <div className="md:col-span-2 space-y-6">
-                <div className="bg-white rounded-[2rem] p-8 border border-slate-100 shadow-sm">
-                  <form onSubmit={handleSave} className="space-y-6">
-                    
-                    {/* Avatar Selection */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {/* Left Column: Character Sheet Form */}
+              <div className="md:col-span-2">
+                <div className="pixel-window">
+                  <div className="pixel-window-bar">
+                    <span className="font-pixel">✨ CUSTOMIZE AVATAR</span>
+                  </div>
+                  <form onSubmit={handleSave} className="p-6 bg-white space-y-6">
                     <div>
-                      <label className="text-sm font-black text-slate-800 block mb-4">เลือกรูปโปรไฟล์</label>
-                      <div className="flex flex-wrap items-center gap-4">
-                        {AVATAR_OPTIONS.map((option) => (
-                          <button
-                            key={option.id}
-                            type="button"
-                            onClick={() => setSelectedAvatar(option.id)}
-                            className={`relative w-24 h-24 rounded-[1.5rem] border-4 transition-all overflow-hidden ${selectedAvatar === option.id ? 'border-primary shadow-md transform scale-105' : 'border-slate-100 hover:border-primary/30 opacity-70 hover:opacity-100'}`}
-                          >
-                            {option.id === 'google' ? (
-                              googleUser?.avatar ? (
-                                <img src={googleUser.avatar} alt="Google" className="w-full h-full object-cover" />
-                              ) : (
-                                <div className="w-full h-full bg-slate-200 flex items-center justify-center font-black text-2xl text-slate-500">{googleUser?.name?.[0]}</div>
-                              )
-                            ) : (
-                              <img src={option.img} alt={option.label} className="w-full h-full object-cover bg-white" />
-                            )}
-                            {selectedAvatar === option.id && (
-                              <div className="absolute top-1 right-1 bg-white rounded-full">
-                                <CheckCircle2 className="w-5 h-5 text-primary" />
+                      <label className="text-xs font-pixel font-bold text-[#6366F1] block mb-3">SELECT CHARACTER SKIN</label>
+                      <div className="grid grid-cols-3 gap-3">
+                        {AVATAR_OPTIONS.map((option) => {
+                          const active = selectedAvatar === option.id;
+                          return (
+                            <button
+                              key={option.id}
+                              type="button"
+                              onClick={() => setSelectedAvatar(option.id)}
+                              className={`relative p-2.5 rounded-xl border-[3px] transition-all flex flex-col items-center gap-2 ${
+                                active
+                                  ? 'bg-[#FEF3C7] border-[#2D2A4A] shadow-pixel-sm -translate-y-1'
+                                  : 'bg-[#FFFDF7] border-slate-200 opacity-75 hover:opacity-100 hover:border-[#2D2A4A]'
+                              }`}
+                            >
+                              <div className="w-20 h-20 rounded-lg border-2 border-[#2D2A4A] overflow-hidden bg-white">
+                                {option.id === 'google' ? (
+                                  googleUser?.avatar ? (
+                                    <img src={googleUser.avatar} alt="Google" className="w-full h-full object-cover" />
+                                  ) : (
+                                    <div className="w-full h-full bg-[#A5B4FC] flex items-center justify-center font-pixel font-bold text-2xl text-[#2D2A4A]">
+                                      {googleUser?.name?.[0]}
+                                    </div>
+                                  )
+                                ) : (
+                                  <img src={option.img} alt={option.label} className="w-full h-full object-cover bg-white" />
+                                )}
                               </div>
-                            )}
-                          </button>
-                        ))}
+                              <span className="text-xs font-extrabold text-[#2D2A4A]">{option.label}</span>
+                              {active && (
+                                <div className="absolute -top-2 -right-2 bg-[#FFD93D] border-2 border-[#2D2A4A] rounded p-0.5 shadow-pixel-xs">
+                                  <PixelStar className="w-3.5 h-3.5" />
+                                </div>
+                              )}
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
 
-                    <hr className="border-slate-100" />
+                    <div className="border-t-2 border-dashed border-slate-200" />
 
-                    {/* Form Fields */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="text-xs font-bold text-slate-500 block mb-2">ชื่อ - นามสกุล (อิงจาก Google)</label>
-                        <div className="w-full p-4 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold text-slate-700">
+                        <label className="text-xs font-extrabold text-slate-500 block mb-1.5">ชื่อผู้เล่น (Google)</label>
+                        <div className="w-full p-3.5 rounded-lg border-2 border-[#2D2A4A] bg-[#FFFDF7] text-xs sm:text-sm font-extrabold text-[#2D2A4A]">
                           {googleUser?.name}
                         </div>
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-slate-500 block mb-2">อีเมล (Google)</label>
-                        <div className="w-full p-4 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold text-slate-700">
+                        <label className="text-xs font-extrabold text-slate-500 block mb-1.5">อีเมล (Google)</label>
+                        <div className="w-full p-3.5 rounded-lg border-2 border-[#2D2A4A] bg-[#FFFDF7] text-xs sm:text-sm font-bold text-[#2D2A4A] truncate">
                           {googleUser?.email}
                         </div>
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-slate-500 block mb-2">เลขที่</label>
-                        <div className="w-full p-4 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold text-slate-700">
-                          {studentData?.number}
+                        <label className="text-xs font-extrabold text-slate-500 block mb-1.5">เลขที่</label>
+                        <div className="w-full p-3.5 rounded-lg border-2 border-[#2D2A4A] bg-[#EEF2FF] font-pixel text-sm font-bold text-[#2D2A4A]">
+                          #{studentData?.number}
                         </div>
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-slate-500 block mb-2">ระดับชั้น</label>
-                        <div className="w-full p-4 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold text-slate-700">
+                        <label className="text-xs font-extrabold text-slate-500 block mb-1.5">กิลด์ / ระดับชั้น</label>
+                        <div className="w-full p-3.5 rounded-lg border-2 border-[#2D2A4A] bg-[#EEF2FF] text-xs sm:text-sm font-extrabold text-[#2D2A4A]">
                           {studentData?.class_name}
                         </div>
                       </div>
                     </div>
 
-                    {error && <p className="text-sm text-red-500 font-bold bg-red-50 p-3 rounded-lg">{error}</p>}
-                    {success && <p className="text-sm text-emerald-500 font-bold bg-emerald-50 p-3 rounded-lg">{success}</p>}
+                    {error && (
+                      <p className="text-xs text-[#BE123C] font-bold bg-[#FFE4E6] border-2 border-[#2D2A4A] p-3 rounded-lg">
+                        ⚠️ {error}
+                      </p>
+                    )}
+                    {success && (
+                      <p className="text-xs text-[#065F46] font-extrabold bg-[#D1FAE5] border-2 border-[#2D2A4A] p-3 rounded-lg">
+                        {success}
+                      </p>
+                    )}
 
-                    <div className="flex justify-end pt-4">
+                    <div className="flex justify-end pt-2">
                       <button
                         type="submit"
                         disabled={saving}
-                        className="btn-primary py-3 px-8 flex items-center gap-2"
+                        className="pixel-btn-sunny py-3 px-6 text-xs sm:text-sm font-extrabold flex items-center gap-2"
                       >
-                        {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
-                        {saving ? 'กำลังบันทึก...' : 'บันทึกการเปลี่ยนแปลง'}
+                        {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                        {saving ? 'กำลังเซฟข้อมูล...' : 'บันทึกตัวละคร'}
                       </button>
                     </div>
                   </form>
                 </div>
               </div>
 
-              {/* Right Column: Stats */}
+              {/* Right Column: Stats Box */}
               <div className="space-y-4">
-                <div className="bg-gradient-to-br from-primary to-purple-600 rounded-[2rem] p-6 text-white shadow-md relative overflow-hidden">
-                  <div className="absolute -right-4 -bottom-4 opacity-10">
-                    <Trophy className="w-32 h-32" />
+                <div className="pixel-window">
+                  <div className="pixel-window-bar">
+                    <span className="font-pixel">📊 RECORD</span>
+                    <PixelTrophy className="w-4 h-4" />
                   </div>
-                  <h3 className="font-bold text-sm text-white/80 mb-4 flex items-center gap-2">
-                    <Medal className="w-4 h-4" /> สรุปผลงาน
-                  </h3>
-                  <div className="space-y-4 relative z-10">
-                    <div className="flex justify-between items-center bg-white/10 rounded-xl p-3 backdrop-blur-sm border border-white/10">
-                      <span className="text-sm font-medium">บทเรียนที่สำเร็จ</span>
-                      <span className="text-xl font-black">{completedLessons.length}</span>
+                  <div className="p-5 bg-gradient-to-br from-[#EEF2FF] via-[#FFF0F6] to-[#FEF3C7] space-y-3">
+                    <div className="flex justify-between items-center bg-white rounded-lg p-3 border-2 border-[#2D2A4A] shadow-pixel-xs">
+                      <span className="text-xs font-extrabold text-[#2D2A4A]">ด่านที่เคลียร์</span>
+                      <span className="text-lg font-pixel font-bold text-[#6366F1]">{completedLessons.length}</span>
                     </div>
-                    <div className="flex justify-between items-center bg-white/10 rounded-xl p-3 backdrop-blur-sm border border-white/10">
-                      <span className="text-sm font-medium">แบบทดสอบที่ทำแล้ว</span>
-                      <span className="text-xl font-black">{[preKnowledgeResult, postKnowledgeResult].filter(Boolean).length}/2</span>
+                    <div className="flex justify-between items-center bg-white rounded-lg p-3 border-2 border-[#2D2A4A] shadow-pixel-xs">
+                      <span className="text-xs font-extrabold text-[#2D2A4A]">สอบความรู้</span>
+                      <span className="text-lg font-pixel font-bold text-[#EC4899]">
+                        {[preKnowledgeResult, postKnowledgeResult].filter(Boolean).length}/2
+                      </span>
                     </div>
-                    <div className="flex justify-between items-center bg-white/10 rounded-xl p-3 backdrop-blur-sm border border-white/10">
-                      <span className="text-sm font-medium">คะแนนเกมสะสม</span>
-                      <span className="text-xl font-black">{gameResult?.score || 0}</span>
+                    <div className="flex justify-between items-center bg-white rounded-lg p-3 border-2 border-[#2D2A4A] shadow-pixel-xs">
+                      <span className="text-xs font-extrabold text-[#2D2A4A]">คะแนนเกม</span>
+                      <span className="text-lg font-pixel font-bold text-[#D97706]">{gameResult?.score || 0}</span>
                     </div>
                   </div>
                 </div>
               </div>
-
             </div>
+
           </div>
         </div>
       </div>

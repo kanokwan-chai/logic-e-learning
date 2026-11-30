@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
-import { Loader2, Compass } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
+import { PixelMascot } from '@/components/ui/PixelIcons';
 
 export default function SessionHandlerPage() {
   const router = useRouter();
@@ -74,16 +75,21 @@ export default function SessionHandlerPage() {
   }, [router]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-purple-50/30 to-blue-50/20 flex items-center justify-center p-4">
-      <div className="text-center space-y-6">
-        <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-primary via-primary-hover to-purple-700 flex items-center justify-center text-white shadow-soft-lg mx-auto border-b-4 border-purple-900">
-          <Compass className="w-11 h-11" />
+    <div className="min-h-[calc(100vh-90px)] flex items-center justify-center p-4">
+      <div className="pixel-window max-w-sm w-full">
+        <div className="pixel-window-bar">
+          <span className="font-pixel">⏳ LOADING SAVE DATA...</span>
         </div>
+        <div className="p-8 bg-white text-center space-y-5">
+          <div className="w-20 h-20 rounded-xl bg-[#EEF2FF] border-[3px] border-[#2D2A4A] shadow-pixel-sm flex items-center justify-center mx-auto animate-pixel-float">
+            <PixelMascot className="w-14 h-14" />
+          </div>
 
-        <div className="space-y-3">
-          <Loader2 className="w-8 h-8 animate-spin text-primary mx-auto" />
-          <p className="text-sm font-bold text-slate-700">{status}</p>
-          <p className="text-xs text-slate-400">Logic E-Learning กำลังตรวจสอบตัวตน...</p>
+          <div className="space-y-2">
+            <Loader2 className="w-7 h-7 animate-spin text-[#6366F1] mx-auto" />
+            <p className="text-sm font-extrabold text-[#2D2A4A]">{status}</p>
+            <p className="text-xs font-semibold text-slate-500">Logic E-Learning กำลังตรวจสอบข้อมูลผู้เล่น...</p>
+          </div>
         </div>
       </div>
     </div>

@@ -5,11 +5,24 @@ import StudentSidebar from '@/components/layout/StudentSidebar';
 import { useLearningStore } from '@/lib/store/useLearningStore';
 import { useStudentAuth } from '@/lib/hooks/useStudentAuth';
 import { useQuestions } from '@/lib/hooks/useSupabaseContent';
-import { FileCheck2, Clock, CheckCircle, ArrowRight, Lock, Loader2 } from 'lucide-react';
+import { Clock, ArrowRight, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
 import { saveTestResultToDB } from '@/lib/supabase/db';
+import {
+  SuperMushroom,
+  MarioStar,
+  MarioCloud,
+  MarioCastle,
+  MarioTopHUD,
+  MarioGroundStrip,
+} from '@/components/ui/MarioSprites';
+import {
+  playCoinSound,
+  playJumpSound,
+  playStageClearSound,
+} from '@/lib/sound/marioSound';
 
 const testTitles = {
   pre_knowledge: 'แบบทดสอบก่อนเรียน (วัดความรู้)',
@@ -60,7 +73,6 @@ export default function TestPage() {
     savePartialTestAnswers,
   } = useLearningStore();
 
-  // Redirect invalid type after hydration
   useEffect(() => {
     if (isHydrated && !isValidType) {
       router.push('/student/dashboard');
@@ -75,9 +87,8 @@ export default function TestPage() {
     return null;
   }, [testType, preKnowledgeResult, preSkillResult, postKnowledgeResult, postSkillResult]);
 
-  // Compute lock state ONLY after hydration — no race condition
   const isLocked = useMemo(() => {
-    if (!isHydrated) return false; // ยังไม่รู้ → ไม่ล็อก
+    if (!isHydrated) return false;
     if (testType === 'pre_skill' && !preKnowledgeResult) return true;
     if (testType === 'post_knowledge' && !gameResult) return true;
     if (testType === 'post_skill' && !postKnowledgeResult) return true;
@@ -97,6 +108,15 @@ export default function TestPage() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [userAnswers, setUserAnswers] = useState<(number | null)[]>([]);
   const [submitted, setSubmitted] = useState(false);
+  const [coins, setCoins] = useState(5);
+  const [score, setScore] = useState(500);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setCoins(Number(localStorage.getItem('mario_coins') || '5'));
+      setScore(Number(localStorage.getItem('mario_score') || '500'));
+    }
+  }, []);
 
   useEffect(() => {
     if (questions.length > 0 && userAnswers.length === 0) {
@@ -113,6 +133,7 @@ export default function TestPage() {
 
   const handleSelectOption = (optionIndex: number) => {
     if (submitted) return;
+    playCoinSound();
     const updated = [...userAnswers];
     updated[currentIndex] = optionIndex;
     setUserAnswers(updated);
@@ -120,6 +141,10 @@ export default function TestPage() {
   };
 
   const [submitting, setSubmitting] = useState(false);
+
+  const answeredCount = userAnswers.filter((a) => a !== null).length;
+  const isAllAnswered = answeredCount === questions.length;
+  const title = isValidType ? testTitles[testType] : '';
 
   const handleSubmitTest = async () => {
     const unansweredIdx = userAnswers.findIndex((a) => a === null);
@@ -129,6 +154,7 @@ export default function TestPage() {
       return;
     }
 
+    playStageClearSound();
     setSubmitting(true);
     setSubmitted(true);
 
@@ -152,229 +178,221 @@ export default function TestPage() {
     saveTestResult(testType, resultObj);
     savePartialTestAnswers(testType, []);
 
-    // บันทึกตรงเข้าฐานข้อมูล Supabase ทันที
     if (user?.id) {
       await saveTestResultToDB(user.id, testType as any, resultObj);
     }
   };
 
-  const answeredCount = userAnswers.filter((a) => a !== null).length;
-  const isAllAnswered = answeredCount === questions.length;
-  const title = isValidType ? testTitles[testType] : '';
-
   return (
-    <div className="min-h-[calc(100vh-80px)] bg-[#F8FAFC] font-sans md:flex md:h-[calc(100vh-80px)] md:overflow-hidden">
+    <div className="min-h-[calc(100vh-84px)] my-2 border-4 border-black rounded-xl overflow-hidden shadow-[6px_6px_0_#000] md:flex md:h-[calc(100vh-96px)]">
       <StudentSidebar />
 
-      <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6">
+      <div className="flex-1 flex flex-col overflow-y-auto bg-[#5C94FC] relative">
+        <div className="sticky top-0 z-30">
+          <MarioTopHUD world="QUIZ" coins={coins} score={score} />
+        </div>
 
-        {/* Loading — รอ hydration */}
-        {!isHydrated && (
-          <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
-            <Loader2 className="w-10 h-10 animate-spin text-primary" />
-            <p className="text-sm font-bold text-slate-500">กำลังโหลดข้อมูล...</p>
+        <div className="pointer-events-none select-none">
+          <div className="absolute top-20 right-10 opacity-90 animate-pixel-float">
+            <MarioCloud className="w-28 h-14" />
           </div>
-        )}
+        </div>
 
-        {/* Locked UI — สวยงามแทน alert popup */}
-        {isHydrated && isLocked && isValidType && (
-          <div className="flex flex-col items-center justify-center min-h-[60vh]">
-            <div className="bg-white border border-slate-200 rounded-3xl shadow-sm p-10 max-w-md w-full text-center space-y-6">
-              <div className="w-20 h-20 rounded-full bg-amber-50 flex items-center justify-center mx-auto">
-                <Lock className="w-10 h-10 text-amber-500" />
-              </div>
-              <div className="space-y-2">
-                <h2 className="text-xl font-black text-slate-800">ยังเข้าไม่ได้ค่ะ</h2>
-                <p className="text-sm text-slate-500 font-medium leading-relaxed">
-                  {lockConfig[testType]?.reason}
-                </p>
-              </div>
-              <Link
-                href={lockConfig[testType]?.ctaHref ?? '/student/dashboard'}
-                className="inline-flex items-center justify-center gap-2 w-full py-3.5 rounded-2xl bg-slate-900 text-white font-black text-sm hover:bg-slate-700 transition-colors"
-              >
-                {lockConfig[testType]?.ctaLabel} <ArrowRight className="w-4 h-4" />
-              </Link>
-              <Link
-                href="/student/dashboard"
-                className="block text-xs text-slate-400 hover:text-slate-600 font-bold"
-              >
-                กลับหน้าหลัก
-              </Link>
+        <div className="relative z-10 flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-6xl w-full mx-auto">
+          {!isHydrated && (
+            <div className="flex flex-col items-center justify-center min-h-[50vh] gap-4">
+              <Loader2 className="w-10 h-10 animate-spin text-[#F8B800]" />
+              <p className="text-sm font-arcade text-white drop-shadow-[2px_2px_0_#000]">LOADING QUIZ...</p>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Main Test Content */}
-        {isHydrated && !isLocked && isValidType && (
-          <>
-            {/* Banner */}
-            <div className="p-8 md:p-10 rounded-3xl bg-slate-900 text-white shadow-sm flex items-center justify-between relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-64 h-64 bg-slate-800 rounded-full blur-3xl opacity-50 -mr-20 -mt-20" />
-              <div className="space-y-3 relative z-10">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-slate-200 font-medium text-xs tracking-wider">
-                  <Clock className="w-3.5 h-3.5" /> เวลาทำข้อสอบ: ไม่จำกัด
-                </span>
-                <h1 className="text-3xl md:text-4xl font-black tracking-tight">{title}</h1>
-                <p className="text-sm font-medium text-slate-400">
-                  ทดสอบทักษะการคิดเชิงตรรกะ ({questions.length} ข้อ)
-                </p>
-              </div>
-              <div className="hidden md:flex w-16 h-16 rounded-2xl bg-white/10 backdrop-blur-md items-center justify-center border border-white/20 relative z-10">
-                <FileCheck2 className="w-8 h-8 text-white" />
-              </div>
-            </div>
-
-            {loading ? (
-              <div className="flex items-center justify-center p-12 text-slate-400 font-bold gap-3">
-                <Loader2 className="w-6 h-6 animate-spin text-primary" /> กำลังโหลดข้อสอบ...
-              </div>
-            ) : existingResult ? (
-              /* Already Done */
-              <div className="p-8 md:p-12 rounded-4xl bg-white border border-slate-100 shadow-soft-xl text-center space-y-6 max-w-2xl mx-auto">
-                <div className="w-24 h-24 rounded-full bg-emerald-100 flex items-center justify-center mx-auto shadow-inner">
-                  <CheckCircle className="w-12 h-12 text-emerald-600" />
+          {isHydrated && isLocked && isValidType && (
+            <div className="flex flex-col items-center justify-center min-h-[50vh]">
+              <div className="bg-[#FFF8E7] border-4 border-black rounded-xl shadow-[6px_6px_0_#000] max-w-md w-full overflow-hidden">
+                <div className="bg-[#C84C0C] border-b-4 border-black px-4 py-3 text-white font-arcade text-xs">
+                  🔒 CASTLE LOCKED!
                 </div>
+                <div className="p-8 text-center space-y-5">
+                  <MarioCastle className="w-20 h-20 mx-auto" />
+                  <h2 className="text-xl font-black text-black">ด่านทดสอบนี้ยังล็อกอยู่ค่ะ</h2>
+                  <p className="text-xs sm:text-sm text-slate-700 font-bold leading-relaxed">
+                    {lockConfig[testType]?.reason}
+                  </p>
+                  <Link
+                    href={lockConfig[testType]?.ctaHref ?? '/student/dashboard'}
+                    onClick={() => playJumpSound()}
+                    className="inline-flex items-center justify-center gap-2 w-full py-3.5 rounded-lg bg-[#00A800] border-[3px] border-black shadow-[4px_4px_0_#000] text-white font-extrabold text-sm"
+                  >
+                    🟢 {lockConfig[testType]?.ctaLabel} <ArrowRight className="w-4 h-4" />
+                  </Link>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {isHydrated && !isLocked && isValidType && (
+            <>
+              {/* Mario Quiz Castle Header */}
+              <div className="bg-[#E52521] border-4 border-black rounded-xl p-6 sm:p-8 shadow-[inset_0_4px_0_#FF7370,6px_6px_0_#000] text-white flex items-center justify-between gap-4">
                 <div className="space-y-2">
-                  <h2 className="text-2xl font-black text-slate-800">ส่งคำตอบเรียบร้อย!</h2>
-                  <p className="text-sm text-slate-500 font-bold">คุณทำแบบทดสอบนี้ไปแล้ว</p>
-                </div>
-                <div className="p-6 rounded-3xl bg-slate-50 border border-slate-200">
-                  <p className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-1">คะแนนของคุณ</p>
-                  <p className="text-5xl font-black text-primary">
-                    {existingResult.score}{' '}
-                    <span className="text-2xl text-slate-400">/ {existingResult.total_questions}</span>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-black text-[#FFD93D] font-arcade text-[10px]">
+                    <Clock className="w-3.5 h-3.5" /> NO TIME LIMIT • {questions.length} QUESTIONS
+                  </span>
+                  <h1 className="text-2xl sm:text-3xl font-black drop-shadow-[3px_3px_0_#000]">{title}</h1>
+                  <p className="text-xs sm:text-sm font-bold text-[#FFF59D]">
+                    เลือกบล็อกคำตอบที่ถูกต้องให้ครบทุกข้อเพื่อพิชิตปราสาท!
                   </p>
                 </div>
-                <Link
-                  href="/student/dashboard"
-                  className="inline-flex items-center justify-center w-full py-4 rounded-2xl bg-slate-900 text-white font-black text-sm hover:bg-slate-800 transition-colors"
-                >
-                  กลับสู่หน้าหลัก
-                </Link>
+                <MarioCastle className="hidden sm:block w-16 h-16 shrink-0" />
               </div>
-            ) : questions.length === 0 ? (
-              <div className="p-8 text-center bg-white rounded-3xl border border-slate-100 shadow-soft-sm text-slate-500 font-bold">
-                ยังไม่มีข้อสอบในชุดนี้
-              </div>
-            ) : (
-              /* Quiz */
-              <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-                <div className="lg:col-span-3 space-y-4">
-                  <div className="p-6 rounded-3xl bg-white border border-slate-100 shadow-soft-sm space-y-6">
-                    <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-                      <h3 className="font-extrabold text-slate-800 text-lg">
-                        ข้อที่ {currentIndex + 1}{' '}
-                        <span className="text-slate-400 text-sm">/ {questions.length}</span>
-                      </h3>
-                    </div>
 
-                    <p className="text-base md:text-lg font-bold text-slate-800 leading-relaxed min-h-[80px]">
-                      {questions[currentIndex].question_text}
-                    </p>
-
-                    <div className="space-y-3">
-                      {questions[currentIndex].options.map((opt, idx) => (
-                        <button
-                          key={idx}
-                          onClick={() => handleSelectOption(idx)}
-                          disabled={submitted}
-                          className={`w-full text-left p-4 md:p-5 rounded-2xl border-2 transition-all font-bold text-sm flex items-center justify-between ${
-                            userAnswers[currentIndex] === idx
-                              ? 'border-primary bg-primary-light/30 text-primary'
-                              : 'border-slate-200 bg-white hover:border-primary/50 text-slate-700'
-                          }`}
-                        >
-                          <span className="flex-1">
-                            {String.fromCharCode(65 + idx)}. {opt}
-                          </span>
-                          <div
-                            className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                              userAnswers[currentIndex] === idx ? 'border-primary' : 'border-slate-300'
-                            }`}
-                          >
-                            {userAnswers[currentIndex] === idx && (
-                              <div className="w-2.5 h-2.5 rounded-full bg-primary" />
-                            )}
-                          </div>
-                        </button>
-                      ))}
-                    </div>
+              {loading ? (
+                <div className="bg-black/75 border-4 border-black rounded-xl p-10 text-center text-[#F8B800] font-arcade text-xs">
+                  LOADING QUESTIONS...
+                </div>
+              ) : existingResult ? (
+                <div className="bg-[#FFF8E7] border-4 border-black rounded-xl shadow-[6px_6px_0_#000] max-w-2xl mx-auto overflow-hidden">
+                  <div className="bg-[#00A800] border-b-4 border-black px-5 py-3 text-white font-arcade text-xs">
+                    🚩 COURSE CLEAR!
                   </div>
-
-                  <div className="flex items-center justify-between p-4 rounded-3xl bg-white border border-slate-100 shadow-soft-sm">
-                    <button
-                      onClick={() => setCurrentIndex((prev) => Math.max(0, prev - 1))}
-                      disabled={currentIndex === 0 || submitted}
-                      className="px-5 py-3 rounded-2xl font-bold text-xs text-slate-500 hover:bg-slate-50 disabled:opacity-30 transition-colors"
+                  <div className="p-8 sm:p-10 text-center space-y-6">
+                    <MarioStar className="w-20 h-20 mx-auto animate-bounce" />
+                    <h2 className="text-2xl font-black text-black">ส่งคำตอบเรียบร้อย! ★</h2>
+                    <div className="p-6 rounded-xl bg-[#F8B800] border-4 border-black shadow-[4px_4px_0_#000]">
+                      <p className="text-xs font-arcade text-black mb-1">YOUR SCORE</p>
+                      <p className="text-4xl sm:text-5xl font-arcade text-black">
+                        {existingResult.score} / {existingResult.total_questions}
+                      </p>
+                    </div>
+                    <Link
+                      href="/student/dashboard"
+                      onClick={() => playJumpSound()}
+                      className="inline-flex items-center justify-center w-full py-4 rounded-lg bg-[#00A800] border-[3px] border-black shadow-[4px_4px_0_#000] text-white font-extrabold text-sm"
                     >
-                      ← ข้อก่อนหน้า
-                    </button>
-                    <button
-                      onClick={() => setCurrentIndex((prev) => Math.min(questions.length - 1, prev + 1))}
-                      disabled={currentIndex === questions.length - 1 || submitted}
-                      className="px-5 py-3 rounded-2xl font-bold text-xs text-slate-500 hover:bg-slate-50 disabled:opacity-30 transition-colors"
-                    >
-                      ข้อถัดไป →
-                    </button>
+                      🟢 กลับสู่หน้าหลัก WORLD 1
+                    </Link>
                   </div>
                 </div>
-
-                {/* Sidebar Status */}
-                <div className="space-y-4">
-                  <div className="p-5 rounded-3xl bg-white border border-slate-100 shadow-soft-sm space-y-4 sticky top-6">
-                    <h4 className="font-extrabold text-slate-800 text-sm flex items-center gap-2">
-                      <CheckCircle className="w-4 h-4 text-primary" /> สถานะการทำ
-                    </h4>
-                    <div className="grid grid-cols-5 gap-2">
-                      {questions.map((_, idx) => (
-                        <button
-                          key={idx}
-                          onClick={() => setCurrentIndex(idx)}
-                          disabled={submitted}
-                          className={`aspect-square rounded-xl text-[10px] font-black transition-all ${
-                            currentIndex === idx
-                              ? 'bg-slate-800 text-white shadow-md scale-110'
-                              : userAnswers[idx] !== null
-                              ? 'bg-primary-light text-primary border border-primary/20'
-                              : 'bg-slate-100 text-slate-400 hover:bg-slate-200'
-                          }`}
-                        >
-                          {idx + 1}
-                        </button>
-                      ))}
-                    </div>
-
-                    <div className="pt-4 border-t border-slate-100">
-                      <button
-                        onClick={handleSubmitTest}
-                        disabled={submitting}
-                        className={`btn-minimal-primary w-full py-3.5 flex items-center justify-center gap-2 cursor-pointer transition-all ${
-                          !isAllAnswered ? 'bg-amber-500 hover:bg-amber-600 text-white' : ''
-                        }`}
-                      >
-                        {submitting ? (
-                          <>
-                            <Loader2 className="w-4 h-4 animate-spin" /> กำลังบันทึกคะแนน...
-                          </>
-                        ) : !isAllAnswered ? (
-                          `ส่งคำตอบ (${answeredCount}/${questions.length})`
-                        ) : (
-                          'ส่งคำตอบ'
-                        )}
-                      </button>
-                      {!isAllAnswered && !submitted && (
-                        <p className="text-center text-[10px] text-amber-600 font-bold mt-2">
-                          *กดปุ่มเพื่อดูข้อที่ยังไม่ได้ทำ (เหลืออีก {questions.length - answeredCount} ข้อ)
+              ) : questions.length === 0 ? (
+                <div className="bg-[#FFF8E7] border-4 border-black rounded-xl p-8 text-center shadow-[6px_6px_0_#000]">
+                  <SuperMushroom className="w-12 h-12 mx-auto mb-2" />
+                  <p className="font-extrabold text-black">ยังไม่มีข้อสอบในชุดนี้ (หรือฐานข้อมูลกำลังพักอยู่)</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                  <div className="lg:col-span-3 space-y-4">
+                    <div className="bg-[#FFF8E7] border-4 border-black rounded-xl shadow-[6px_6px_0_#000] overflow-hidden">
+                      <div className="bg-[#C84C0C] border-b-4 border-black px-5 py-3 text-white font-arcade text-xs flex justify-between">
+                        <span>QUESTION {currentIndex + 1} / {questions.length}</span>
+                        <span className="text-[#FFD93D]">{userAnswers[currentIndex] !== null ? '★ SELECTED' : 'PICK 1'}</span>
+                      </div>
+                      <div className="p-6 space-y-5">
+                        <p className="text-base sm:text-lg font-extrabold text-black leading-relaxed p-4 rounded-lg bg-white border-[3px] border-black">
+                          {questions[currentIndex].question_text}
                         </p>
-                      )}
+
+                        <div className="space-y-3">
+                          {questions[currentIndex].options.map((opt, idx) => {
+                            const selected = userAnswers[currentIndex] === idx;
+                            return (
+                              <button
+                                key={idx}
+                                onClick={() => handleSelectOption(idx)}
+                                disabled={submitted}
+                                className={`w-full text-left p-4 rounded-lg border-[3px] border-black transition-all font-extrabold text-xs sm:text-sm flex items-center gap-3 cursor-pointer ${
+                                  selected
+                                    ? 'bg-[#F8B800] text-black shadow-[4px_4px_0_#000] -translate-y-0.5'
+                                    : 'bg-white hover:bg-[#FEF08A] text-black shadow-[2px_2px_0_#000]'
+                                }`}
+                              >
+                                <span className="w-8 h-8 rounded border-2 border-black bg-black text-[#FFD93D] font-arcade text-xs flex items-center justify-center shrink-0">
+                                  {String.fromCharCode(65 + idx)}
+                                </span>
+                                <span className="flex-1">{opt}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between p-3.5 bg-[#FFF8E7] border-4 border-black rounded-xl shadow-[4px_4px_0_#000]">
+                      <button
+                        onClick={() => {
+                          playCoinSound();
+                          setCurrentIndex((prev) => Math.max(0, prev - 1));
+                        }}
+                        disabled={currentIndex === 0 || submitted}
+                        className="px-5 py-2.5 rounded-lg bg-white border-2 border-black font-extrabold text-xs disabled:opacity-40 cursor-pointer"
+                      >
+                        ← ข้อก่อนหน้า
+                      </button>
+                      <span className="font-arcade text-xs text-black">{currentIndex + 1}/{questions.length}</span>
+                      <button
+                        onClick={() => {
+                          playCoinSound();
+                          setCurrentIndex((prev) => Math.min(questions.length - 1, prev + 1));
+                        }}
+                        disabled={currentIndex === questions.length - 1 || submitted}
+                        className="px-5 py-2.5 rounded-lg bg-white border-2 border-black font-extrabold text-xs disabled:opacity-40 cursor-pointer"
+                      >
+                        ข้อถัดไป →
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="bg-[#FFF8E7] border-4 border-black rounded-xl shadow-[6px_6px_0_#000] overflow-hidden sticky top-20">
+                      <div className="bg-[#00A800] border-b-4 border-black px-4 py-2.5 text-white font-arcade text-[10px] flex justify-between">
+                        <span>STAGE BLOCKS</span>
+                        <span>{answeredCount}/{questions.length}</span>
+                      </div>
+                      <div className="p-4 space-y-4">
+                        <div className="grid grid-cols-5 gap-2">
+                          {questions.map((_, idx) => (
+                            <button
+                              key={idx}
+                              onClick={() => {
+                                playCoinSound();
+                                setCurrentIndex(idx);
+                              }}
+                              disabled={submitted}
+                              className={`aspect-square rounded border-2 border-black font-arcade text-[10px] cursor-pointer ${
+                                currentIndex === idx
+                                  ? 'bg-[#E52521] text-white scale-105'
+                                  : userAnswers[idx] !== null
+                                    ? 'bg-[#80D010] text-black'
+                                    : 'bg-[#F8B800] text-black'
+                              }`}
+                            >
+                              {idx + 1}
+                            </button>
+                          ))}
+                        </div>
+
+                        <button
+                          onClick={handleSubmitTest}
+                          disabled={submitting}
+                          className={`w-full py-3.5 rounded-lg border-[3px] border-black shadow-[3px_3px_0_#000] text-xs sm:text-sm font-extrabold cursor-pointer ${
+                            isAllAnswered ? 'bg-[#00A800] text-white' : 'bg-[#F8B800] text-black'
+                          }`}
+                        >
+                          {submitting
+                            ? 'กำลังบันทึก...'
+                            : !isAllAnswered
+                              ? `ส่งคำตอบ (${answeredCount}/${questions.length})`
+                              : '🚩 คว้าธงส่งคำตอบ!'}
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            )}
-          </>
-        )}
+              )}
+            </>
+          )}
+        </div>
+
+        <MarioGroundStrip />
       </div>
     </div>
   );

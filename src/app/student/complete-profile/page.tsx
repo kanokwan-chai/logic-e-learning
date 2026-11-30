@@ -3,20 +3,21 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
-import { Compass, Loader2, Save, CheckCircle2 } from 'lucide-react';
+import { Loader2, Save } from 'lucide-react';
 import { useLearningStore } from '@/lib/store/useLearningStore';
+import { PixelMascot, PixelStar, PixelHeart } from '@/components/ui/PixelIcons';
 
 const AVATAR_OPTIONS = [
-  { id: 'google', label: 'รูปโปรไฟล์เดิม', img: '' },
-  { id: 'boy', label: 'นักเรียนชาย', img: '/images/student-avatar-boy.jpg' },
-  { id: 'girl', label: 'นักเรียนหญิง', img: '/images/student-avatar.jpg' }
+  { id: 'google', label: 'รูปเดิม', img: '' },
+  { id: 'boy', label: 'นักสืบชาย', img: '/images/student-avatar-boy.jpg?v=mario' },
+  { id: 'girl', label: 'นักสืบหญิง', img: '/images/student-avatar.jpg?v=mario' }
 ];
 
 export default function CompleteProfilePage() {
   const router = useRouter();
   const [googleUser, setGoogleUser] = useState<{ name: string; email: string; avatar: string } | null>(null);
   const [seatNumber, setSeatNumber] = useState('');
-  const [className, setClassName] = useState('ปวช.1 ธดท.');
+  const [className] = useState('ปวช.1 ธดท.');
   const [selectedAvatar, setSelectedAvatar] = useState('google');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -45,7 +46,6 @@ export default function CompleteProfilePage() {
 
     const { data: existingStudent } = await supabase.from('students').select('progress_data').eq('id', user.id).single();
 
-    // Upsert student profile into students table
     const { error: dbError } = await supabase.from('students').upsert({
       id: user.id,
       first_name: googleUser?.name.split(' ')[0] || 'นักเรียน',
@@ -61,7 +61,6 @@ export default function CompleteProfilePage() {
       return;
     }
 
-    // Update avatar in auth metadata
     await supabase.auth.updateUser({
       data: { custom_avatar: finalAvatar }
     });
@@ -71,121 +70,141 @@ export default function CompleteProfilePage() {
 
   if (!googleUser) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      <div className="min-h-[calc(100vh-90px)] flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-[#6366F1]" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-purple-50/30 to-blue-50/20 flex items-center justify-center p-4">
-      <div className="w-full max-w-md space-y-8 -mt-20">
+    <div className="min-h-[calc(100vh-90px)] flex items-center justify-center p-4 py-10">
+      <div className="w-full max-w-md space-y-6">
 
-        {/* Logo */}
-        <div className="text-center space-y-3">
-          <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-primary via-primary-hover to-purple-700 flex items-center justify-center text-white shadow-soft-lg mx-auto border-b-4 border-purple-900 transition-transform hover:-translate-y-1">
-            <Compass className="w-11 h-11" />
+        {/* Pixel Header */}
+        <div className="text-center space-y-2">
+          <div className="w-16 h-16 rounded-xl bg-[#FEF3C7] border-[3px] border-[#2D2A4A] shadow-pixel-sm flex items-center justify-center mx-auto animate-pixel-float">
+            <PixelMascot className="w-12 h-12" />
           </div>
-          <div>
-            <h1 className="font-black text-3xl text-slate-800 tracking-tight">
-              Logic <span className="text-primary">E-Learning</span>
-            </h1>
-            <p className="text-sm text-slate-500 font-bold mt-1">ยินดีต้อนรับเข้าสู่ระบบ</p>
-          </div>
+          <h1 className="font-extrabold text-2xl text-slate-900">
+            Logic <span className="text-[#E52521]">E-Learning</span>
+          </h1>
+          <p className="text-xs text-slate-600 font-semibold">สร้างโปรไฟล์ผู้เรียนก่อนเริ่มผจญภัย!</p>
         </div>
 
-        {/* Card */}
-        <div className="bg-white rounded-4xl shadow-soft-lg border-2 border-slate-100 p-8 space-y-6">
-
-          <div className="text-center space-y-1">
-            <h2 className="font-extrabold text-xl text-slate-800">สร้างโปรไฟล์นักเรียน</h2>
-            <p className="text-xs text-slate-500 font-medium">เลือกรูปประจำตัวและกรอกข้อมูลห้องเรียน</p>
+        {/* Character Select Window */}
+        <div className="pixel-window">
+          <div className="pixel-window-bar">
+            <div className="pixel-dots">
+              <span className="bg-[#FF6B9D]" />
+              <span className="bg-[#FFD93D]" />
+              <span className="bg-[#6EE7B7]" />
+            </div>
+            <span className="font-pixel">★ SELECT AVATAR ★</span>
+            <PixelHeart className="w-3.5 h-3.5" />
           </div>
 
-          <form onSubmit={handleSave} className="space-y-6">
-            
-            {/* Avatar Selection */}
-            <div>
-              <label className="text-xs font-bold text-slate-500 block mb-3 text-center">เลือกรูปโปรไฟล์</label>
-              <div className="flex items-center justify-center gap-4">
-                {AVATAR_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setSelectedAvatar(opt.id)}
-                    className={`relative w-20 h-20 rounded-2xl border-4 overflow-hidden transition-all duration-300 ${
-                      selectedAvatar === opt.id 
-                        ? 'border-primary shadow-soft-md shadow-primary/20 scale-105' 
-                        : 'border-slate-100 hover:border-slate-200 hover:scale-105 grayscale hover:grayscale-0'
-                    }`}
-                  >
-                    {opt.id === 'google' ? (
-                      googleUser.avatar ? (
-                        <img src={googleUser.avatar} alt="Google Avatar" className="w-full h-full object-cover" />
-                      ) : (
-                        <div className="w-full h-full bg-slate-400 text-white flex items-center justify-center font-bold text-2xl">
-                          {googleUser.name.charAt(0)}
-                        </div>
-                      )
-                    ) : (
-                      <img src={opt.img} alt={opt.label} className="w-full h-full object-cover" />
-                    )}
-                    {selectedAvatar === opt.id && (
-                      <div className="absolute top-1 right-1 bg-white rounded-full p-0.5 shadow-sm">
-                        <CheckCircle2 className="w-4 h-4 text-primary" />
-                      </div>
-                    )}
-                  </button>
-                ))}
-              </div>
+          <div className="p-6 sm:p-8 bg-white space-y-6">
+            <div className="text-center space-y-0.5">
+              <h2 className="font-black text-lg text-[#2D2A4A]">สวัสดีคุณ {googleUser.name}!</h2>
+              <p className="text-xs text-slate-500 font-bold">เลือกรูปประจำตัวและระบุเลขที่ในห้องเรียน</p>
             </div>
 
-            <div className="space-y-4">
+            <form onSubmit={handleSave} className="space-y-6">
+              {/* Pixel Character Select Slots */}
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-2">เลขที่ในห้องเรียน <span className="text-rose-500">*</span></label>
-                <input
-                  type="number"
-                  required
-                  value={seatNumber}
-                  onChange={(e) => setSeatNumber(e.target.value)}
-                  className="w-full px-4 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-4 focus:ring-primary/10 focus:border-primary outline-none transition-all font-bold text-slate-800 text-center text-lg shadow-inner"
-                  placeholder="เช่น 15"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-bold text-slate-700 block mb-2">ชั้นเรียน <span className="text-rose-500">*</span></label>
-                <div className="w-full px-4 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl font-black text-slate-800 flex items-center justify-between shadow-inner">
-                  <span>ปวช.1 ธดท.</span>
-                  <span className="text-[11px] font-bold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-200">
-                    ธุรกิจดิจิทัล
-                  </span>
+                <label className="text-xs font-pixel font-bold text-[#6366F1] block mb-3 text-center">
+                  ▼ CHOOSE YOUR CHARACTER ▼
+                </label>
+                <div className="grid grid-cols-3 gap-3">
+                  {AVATAR_OPTIONS.map((opt) => {
+                    const active = selectedAvatar === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setSelectedAvatar(opt.id)}
+                        className={`relative p-2 rounded-xl border-[3px] transition-all flex flex-col items-center gap-1.5 ${
+                          active
+                            ? 'bg-[#FEF3C7] border-[#2D2A4A] shadow-pixel-sm -translate-y-1'
+                            : 'bg-[#FFFDF7] border-slate-200 opacity-75 hover:opacity-100 hover:border-[#2D2A4A]'
+                        }`}
+                      >
+                        <div className="w-16 h-16 rounded-lg border-2 border-[#2D2A4A] overflow-hidden bg-white">
+                          {opt.id === 'google' ? (
+                            googleUser.avatar ? (
+                              <img src={googleUser.avatar} alt="Google Avatar" className="w-full h-full object-cover" />
+                            ) : (
+                              <div className="w-full h-full bg-[#A5B4FC] text-[#2D2A4A] flex items-center justify-center font-pixel font-bold text-xl">
+                                {googleUser.name.charAt(0)}
+                              </div>
+                            )
+                          ) : (
+                            <img src={opt.img} alt={opt.label} className="w-full h-full object-cover" />
+                          )}
+                        </div>
+                        <span className="text-[11px] font-extrabold text-[#2D2A4A]">{opt.label}</span>
+                        {active && (
+                          <div className="absolute -top-2 -right-2 bg-[#FFD93D] border-2 border-[#2D2A4A] rounded p-0.5 shadow-pixel-xs">
+                            <PixelStar className="w-3.5 h-3.5" />
+                          </div>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
-            </div>
 
-            {error && (
-              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-600 text-xs font-bold text-center">
-                {error}
+              <div className="space-y-4">
+                <div>
+                  <label className="text-xs font-extrabold text-[#2D2A4A] block mb-2">
+                    เลขที่ในห้องเรียน <span className="text-[#FF6B9D]">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    value={seatNumber}
+                    onChange={(e) => setSeatNumber(e.target.value)}
+                    className="pixel-input w-full px-4 py-3 font-pixel font-bold text-[#2D2A4A] text-center text-lg"
+                    placeholder="เช่น 15"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-extrabold text-[#2D2A4A] block mb-2">
+                    กิลด์ / ชั้นเรียน <span className="text-[#FF6B9D]">*</span>
+                  </label>
+                  <div className="w-full px-4 py-3 bg-[#EEF2FF] border-[2.5px] border-[#2D2A4A] rounded-lg font-black text-[#2D2A4A] flex items-center justify-between shadow-pixel-xs">
+                    <span>ปวช.1 ธดท.</span>
+                    <span className="text-[11px] font-bold text-[#2D2A4A] bg-[#FFD93D] px-2.5 py-0.5 rounded border-2 border-[#2D2A4A]">
+                      ธุรกิจดิจิทัล
+                    </span>
+                  </div>
+                </div>
               </div>
-            )}
 
-            <button
-              type="submit"
-              disabled={saving}
-              className="w-full flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-primary hover:bg-primary-hover text-white font-bold transition-all shadow-soft-sm hover:shadow-soft-md disabled:opacity-70 disabled:cursor-not-allowed group"
-            >
-              {saving ? (
-                <Loader2 className="w-5 h-5 animate-spin" />
-              ) : (
-                <>
-                  <Save className="w-5 h-5" />
-                  <span>บันทึกและเข้าสู่ระบบเรียน</span>
-                  <span className="ml-2 text-primary-light/50 group-hover:translate-x-1 transition-transform">→</span>
-                </>
+              {error && (
+                <div className="p-3 bg-[#FFE4E6] border-2 border-[#2D2A4A] rounded-lg text-[#BE123C] text-xs font-bold text-center">
+                  ⚠️ {error}
+                </div>
               )}
-            </button>
-          </form>
+
+              <button
+                type="submit"
+                disabled={saving}
+                className="pixel-btn-sunny w-full flex items-center justify-center gap-2 px-6 py-4 text-sm font-extrabold disabled:opacity-70"
+              >
+                {saving ? (
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                ) : (
+                  <>
+                    <Save className="w-5 h-5" />
+                    <span>บันทึกตัวละคร & เริ่มผจญภัย!</span>
+                    <span className="font-pixel text-xs ml-1">▶</span>
+                  </>
+                )}
+              </button>
+            </form>
+          </div>
         </div>
       </div>
     </div>

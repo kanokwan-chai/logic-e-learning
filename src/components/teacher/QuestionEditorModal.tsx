@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { QuestionItem } from '@/types';
-import { X, Plus, Save, Sparkles } from 'lucide-react';
+import { X, Save, Sparkles } from 'lucide-react';
 
 interface QuestionEditorModalProps {
   question?: QuestionItem | null;
@@ -49,26 +49,26 @@ export default function QuestionEditorModal({ question, onClose, onSave }: Quest
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in">
-      <div className="bg-white rounded-3xl border border-slate-100 shadow-soft-lg max-w-xl w-full p-6 space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-          <h3 className="font-bold text-sm text-slate-800 flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-primary" />
-            {question ? 'แก้ไขข้อสอบตรรกศาสตร์' : 'เพิ่มข้อสอบใหม่ในคลัง'}
+    <div className="fixed inset-0 z-50 bg-[#2D2A4A]/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+      <div className="pixel-window max-w-xl w-full">
+        <div className="pixel-window-bar">
+          <h3 className="font-pixel text-xs text-[#2D2A4A] flex items-center gap-2">
+            <Sparkles className="w-4 h-4" />
+            {question ? 'EDIT QUESTION' : 'NEW QUESTION'}
           </h3>
-          <button onClick={onClose} className="p-2 rounded-xl text-slate-400 hover:bg-slate-100">
-            <X className="w-4 h-4" />
+          <button onClick={onClose} className="w-6 h-6 rounded bg-white border-2 border-[#2D2A4A] flex items-center justify-center hover:bg-rose-100">
+            <X className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-3 text-xs">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <form onSubmit={handleSubmit} className="p-6 bg-white space-y-3.5 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="font-bold text-slate-700 block mb-1">ชุดข้อสอบ</label>
+              <label className="font-extrabold text-[#2D2A4A] block mb-1">ชุดข้อสอบ</label>
               <select
                 value={testType}
                 onChange={(e) => setTestType(e.target.value as any)}
-                className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs"
+                className="pixel-input w-full p-2.5 text-xs font-bold"
               >
                 <option value="pre_knowledge">ก่อนเรียน (ความรู้)</option>
                 <option value="pre_skill">ก่อนเรียน (ทักษะ)</option>
@@ -78,22 +78,22 @@ export default function QuestionEditorModal({ question, onClose, onSave }: Quest
             </div>
 
             <div>
-              <label className="font-bold text-slate-700 block mb-1">บทที่</label>
+              <label className="font-extrabold text-[#2D2A4A] block mb-1">บทที่</label>
               <select
                 value={chapterNumber}
                 onChange={(e) => setChapterNumber(Number(e.target.value))}
-                className="w-full p-2.5 rounded-xl border-2 border-slate-200 bg-slate-50 text-xs focus:border-primary focus:outline-none"
+                className="pixel-input w-full p-2.5 text-xs font-bold"
               >
                 <option value={1}>บทที่ 1 (เนื้อหาทั้งหมด)</option>
               </select>
             </div>
             
             <div>
-              <label className="font-bold text-slate-700 block mb-1">ระดับความยาก</label>
+              <label className="font-extrabold text-[#2D2A4A] block mb-1">ระดับความยาก</label>
               <select
                 value={difficulty}
                 onChange={(e) => setDifficulty(e.target.value as any)}
-                className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs"
+                className="pixel-input w-full p-2.5 text-xs font-bold"
               >
                 <option value="easy">ง่าย (Easy)</option>
                 <option value="medium">ปานกลาง (Medium)</option>
@@ -102,22 +102,20 @@ export default function QuestionEditorModal({ question, onClose, onSave }: Quest
             </div>
           </div>
 
-          {/* Question Text */}
           <div>
-            <label className="font-bold text-slate-700 block mb-1">โจทย์คำถาม</label>
+            <label className="font-extrabold text-[#2D2A4A] block mb-1">โจทย์คำถาม</label>
             <textarea
               value={questionText}
               onChange={(e) => setQuestionText(e.target.value)}
               required
               rows={3}
               placeholder="กรอกโจทย์คำถามตรรกศาสตร์..."
-              className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 text-xs resize-none focus:outline-none focus:ring-2 focus:ring-primary/30"
+              className="pixel-input w-full p-3 text-xs font-bold resize-none"
             />
           </div>
 
-          {/* Options */}
           <div>
-            <label className="font-bold text-slate-700 block mb-1">ตัวเลือกคำตอบ (4 ตัวเลือก)</label>
+            <label className="font-extrabold text-[#2D2A4A] block mb-1.5">ตัวเลือกคำตอบ (ติ๊กข้อที่ถูกต้อง)</label>
             <div className="space-y-2">
               {options.map((opt, idx) => (
                 <div key={idx} className="flex items-center gap-2">
@@ -126,7 +124,7 @@ export default function QuestionEditorModal({ question, onClose, onSave }: Quest
                     name="correctIndex"
                     checked={correctIndex === idx}
                     onChange={() => setCorrectIndex(idx)}
-                    className="accent-primary"
+                    className="accent-[#6366F1] w-4 h-4 cursor-pointer"
                   />
                   <input
                     type="text"
@@ -134,11 +132,11 @@ export default function QuestionEditorModal({ question, onClose, onSave }: Quest
                     onChange={(e) => handleOptionChange(idx, e.target.value)}
                     required
                     placeholder={`ตัวเลือกที่ ${idx + 1}`}
-                    className="flex-1 p-2 rounded-xl border border-slate-200 bg-slate-50 text-xs"
+                    className="pixel-input flex-1 p-2 text-xs font-bold"
                   />
                   {correctIndex === idx && (
-                    <span className="text-[10px] bg-emerald-100 text-emerald-700 font-bold px-2 py-0.5 rounded-full shrink-0">
-                      คำตอบที่ถูก
+                    <span className="text-[10px] bg-[#D1FAE5] border border-[#2D2A4A] text-[#065F46] font-extrabold px-2 py-0.5 rounded shrink-0">
+                      ✓ เฉลย
                     </span>
                   )}
                 </div>
@@ -146,30 +144,28 @@ export default function QuestionEditorModal({ question, onClose, onSave }: Quest
             </div>
           </div>
 
-          {/* Explanation */}
           <div>
-            <label className="font-bold text-slate-700 block mb-1">คำอธิบายเฉลี่ย (Explanation)</label>
+            <label className="font-extrabold text-[#2D2A4A] block mb-1">คำอธิบายเฉลย (Explanation)</label>
             <input
               type="text"
               value={explanation}
               onChange={(e) => setExplanation(e.target.value)}
               placeholder="พิมพ์คำอธิบายประกอบเฉลย..."
-              className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs"
+              className="pixel-input w-full p-2.5 text-xs font-bold"
             />
           </div>
 
-          {/* Submit */}
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-end gap-2 pt-3 border-t-2 border-dashed border-slate-200">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl text-slate-600 font-semibold hover:bg-slate-100"
+              className="pixel-btn-white px-4 py-2 text-xs"
             >
               ยกเลิก
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-xl bg-primary text-white font-bold hover:bg-primary-hover shadow-soft-sm flex items-center gap-1.5"
+              className="pixel-btn-sunny px-5 py-2 text-xs font-extrabold flex items-center gap-1.5"
             >
               <Save className="w-4 h-4" /> บันทึกข้อสอบ
             </button>
