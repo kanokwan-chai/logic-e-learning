@@ -22,7 +22,6 @@ import {
 } from '@/components/ui/MarioSprites';
 import {
   playJumpSound,
-  playPowerUpSound,
   playBumpSound,
 } from '@/lib/sound/marioSound';
 
@@ -31,16 +30,12 @@ export default function LessonsListPage() {
   const { lessons: allLessons, loading } = useLessons();
   const { completedLessons, preKnowledgeResult, preSkillResult } = useLearningStore();
   const [showLockedAlert, setShowLockedAlert] = useState(false);
-  const [previewBypass, setPreviewBypass] = useState(false);
 
   const [coins, setCoins] = useState(5);
   const [score, setScore] = useState(500);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      if (window.location.search.includes('preview=1')) {
-        setPreviewBypass(true);
-      }
       setCoins(Number(localStorage.getItem('mario_coins') || '5'));
       setScore(Number(localStorage.getItem('mario_score') || '500'));
     }
@@ -60,7 +55,7 @@ export default function LessonsListPage() {
   };
 
   const lessons = allLessons.filter((l) => l.published);
-  const isUnlocked = !!preSkillResult || previewBypass;
+  const isUnlocked = !!preKnowledgeResult && !!preSkillResult;
 
   return (
     <div className="min-h-[calc(100vh-84px)] my-2 border-4 border-black rounded-2xl overflow-hidden shadow-[6px_6px_0_#000] md:flex md:h-[calc(100vh-96px)]">
@@ -145,17 +140,6 @@ export default function LessonsListPage() {
             <div className="bg-white border-4 border-black rounded-2xl shadow-[6px_6px_0_#000] overflow-hidden max-w-2xl mx-auto">
               <div className="bg-[#C84C0C] border-b-4 border-black px-5 py-3 flex items-center justify-between text-white">
                 <span className="font-bold text-sm">🔒 ประตูด่าน WORLD 1 ล็อกอยู่!</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    playPowerUpSound();
-                    addCoin(5, 500);
-                    setPreviewBypass(true);
-                  }}
-                  className="px-3.5 py-1.5 rounded-lg bg-[#80D010] hover:bg-[#9BE82B] border-2 border-black text-slate-900 text-xs font-bold shadow-[2px_2px_0_#000] cursor-pointer"
-                >
-                  🍄 กดเก็บเห็ดดูตัวอย่างด่านทันที
-                </button>
               </div>
 
               <div className="p-8 text-center space-y-5">
@@ -168,7 +152,7 @@ export default function LessonsListPage() {
                 <div className="space-y-2">
                   <h2 className="text-2xl font-extrabold text-slate-900">ด่านบทเรียนยังถูกล็อกอยู่!</h2>
                   <p className="text-sm text-slate-600 font-medium leading-relaxed max-w-md mx-auto">
-                    ต้องผ่านด่าน <strong>แบบทดสอบก่อนเรียน (Pre-test)</strong> ทั้ง 2 ชุดก่อน หรือกดปุ่ม <strong>🍄 เก็บเห็ดดูตัวอย่าง</strong> มุมขวาบนเพื่อเข้าชมหน้าบทเรียนได้เลยค่ะ
+                    นักเรียนต้องทำ <strong>แบบทดสอบก่อนเรียน (Pre-test)</strong> ทั้งด้านความรู้และด้านทักษะให้ครบทั้ง 2 ชุดก่อน จึงจะปลดล็อกเข้าสู่ด่านบทเรียนได้ค่ะ
                   </p>
                 </div>
 
@@ -293,7 +277,7 @@ export default function LessonsListPage() {
                         </div>
 
                         <Link
-                          href={`/student/lessons/${lesson.id}${previewBypass ? '?preview=1' : ''}`}
+                          href={`/student/lessons/${lesson.id}`}
                           onClick={() => {
                             playJumpSound();
                             addCoin(1, 50);

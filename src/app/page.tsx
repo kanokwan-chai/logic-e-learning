@@ -7,7 +7,6 @@ import {
   QuestionBlock,
   BrickBlock,
   MarioPipe,
-  SuperMushroom,
   MarioStar,
   MarioCloud,
   MarioGroundStrip,
@@ -102,14 +101,6 @@ export default function Home() {
               className="w-full sm:w-auto px-8 py-4 rounded-xl bg-[#00A800] hover:bg-[#14C414] border-[3px] border-black shadow-[inset_0_3px_0_#80D010,4px_4px_0_#000] active:translate-y-1 text-white font-bold text-base flex items-center justify-center gap-2.5"
             >
               <MarioPipe className="w-6 h-7" /> ▶ เริ่มเรียนเลย (เข้าสู่ระบบ)
-            </Link>
-
-            <Link
-              href="/student/lessons?preview=1"
-              onClick={() => playCoinSound()}
-              className="w-full sm:w-auto px-7 py-4 rounded-xl bg-[#F8B800] hover:bg-[#FFE047] border-[3px] border-black shadow-[inset_3px_3px_0_#FFE878,4px_4px_0_#000] active:translate-y-1 text-slate-900 font-bold text-base flex items-center justify-center gap-2"
-            >
-              <SuperMushroom className="w-6 h-6" /> ทดลองเข้าด่านบทเรียน
             </Link>
 
             <Link

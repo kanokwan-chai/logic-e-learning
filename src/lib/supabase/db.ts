@@ -14,6 +14,8 @@ export interface DashboardStudentData {
   questsCompleted: number;
   surveyCompleted: boolean;
   unlockedBadges: string[];
+  seatNumber?: string;
+  className?: string;
 }
 
 /**
@@ -209,29 +211,55 @@ export async function fetchStudentDashboardData(studentId: string): Promise<Dash
   };
 
   try {
-    // 1. ดึงจากตาราง students.progress_data ก่อน
-    const { data: student } = await supabase.from('students').select('progress_data').eq('id', studentId).single();
-    if (student?.progress_data) {
-      const p = student.progress_data;
-      result.preKnowledgeScore = p.preKnowledgeResult?.score ?? null;
-      result.preSkillScore = p.preSkillResult?.score ?? null;
-      result.postKnowledgeScore = p.postKnowledgeResult?.score ?? null;
-      result.postSkillScore = p.postSkillResult?.score ?? null;
-      result.gameScore = p.gameResult?.score ?? null;
-      result.gameStages = p.gameResult?.stages_cleared ?? null;
-      result.completedLessons = p.completedLessons || [];
-      result.totalMinutes = Math.round((p.totalStudyTimeSec || 0) / 60);
-      result.surveyCompleted = p.surveyCompleted || false;
-      result.unlockedBadges = p.unlockedBadgeIds || [];
+    // ดึงข้อมูลหลักทั้งหมดแบบขนาน (Parallel) เพื่อความรวดเร็วสูงสุด
+    const [studentRes, testsRes, gamesRes, surveysRes] = await Promise.all([
+      supabase
+        .from('students')
+        .select('first_name, last_name, number, class_name, progress_data')
+        .eq('id', studentId)
+        .maybeSingle(),
+      supabase
+        .from('test_results')
+        .select('test_type, score, completed_at')
+        .eq('student_id', studentId)
+        .order('completed_at', { ascending: false }),
+      supabase
+        .from('game_progress')
+        .select('points, stages_cleared, completed_at')
+        .eq('student_id', studentId)
+        .order('completed_at', { ascending: false })
+        .limit(1),
+      supabase
+        .from('survey_responses')
+        .select('id')
+        .eq('user_id', studentId)
+        .limit(1),
+    ]);
+
+    const student = studentRes.data;
+    if (student) {
+      if (student.number !== undefined && student.number !== null) {
+        result.seatNumber = String(student.number);
+      }
+      if (student.class_name) {
+        result.className = student.class_name;
+      }
+      if (student.progress_data) {
+        const p = student.progress_data;
+        result.preKnowledgeScore = p.preKnowledgeResult?.score ?? null;
+        result.preSkillScore = p.preSkillResult?.score ?? null;
+        result.postKnowledgeScore = p.postKnowledgeResult?.score ?? null;
+        result.postSkillScore = p.postSkillResult?.score ?? null;
+        result.gameScore = p.gameResult?.score ?? null;
+        result.gameStages = p.gameResult?.stages_cleared ?? null;
+        result.completedLessons = p.completedLessons || [];
+        result.totalMinutes = Math.round((p.totalStudyTimeSec || 0) / 60);
+        result.surveyCompleted = p.surveyCompleted || false;
+        result.unlockedBadges = p.unlockedBadgeIds || [];
+      }
     }
 
-    // 2. ดึงจากตาราง test_results ล่าสุด (ถ้ามี)
-    const { data: tests } = await supabase
-      .from('test_results')
-      .select('test_type, score, completed_at')
-      .eq('student_id', studentId)
-      .order('completed_at', { ascending: false });
-
+    const tests = testsRes.data;
     if (tests && tests.length > 0) {
       for (const t of tests) {
         if (t.test_type === 'pre_knowledge' && result.preKnowledgeScore === null) result.preKnowledgeScore = Number(t.score);
@@ -241,75 +269,61 @@ export async function fetchStudentDashboardData(studentId: string): Promise<Dash
       }
     }
 
-    // 3. ดึงจากตาราง game_progress ล่าสุด (ถ้ามี)
-    const { data: games } = await supabase
-      .from('game_progress')
-      .select('points, stages_cleared, completed_at')
-      .eq('student_id', studentId)
-      .order('completed_at', { ascending: false })
-      .limit(1);
-
+    const games = gamesRes.data;
     if (games && games.length > 0) {
       result.gameScore = Number(games[0].points);
       result.gameStages = Number(games[0].stages_cleared);
     }
 
-    // 3.1 ซิงค์คะแนนอัตโนมัติจากฐานข้อมูลบอร์ดเกม (Board Game Supabase) โดยตรง
-    if (result.gameScore === null || result.gameScore === 0) {
-      try {
-        const { createClient } = await import('@supabase/supabase-js');
-        const boardGameClient = createClient(
-          'https://mpquqdoccadpxjvufcud.supabase.co',
-          'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1wcXVxZG9jY2FkcHhqdnVmY3VkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU2NzMxMTQsImV4cCI6MjEwMTI0OTExNH0.9oc5PP4sNqkmZpTZJDvIQGf2-1c7WU-_AZQ0gBcNKCo'
-        );
-
-        const { data: currentStudent } = await supabase
-          .from('students')
-          .select('first_name, last_name')
-          .eq('id', studentId)
-          .single();
-
-        if (currentStudent) {
-          const fullName = `${currentStudent.first_name || ''} ${currentStudent.last_name || ''}`.trim().toLowerCase();
-          const { data: bgStudents } = await boardGameClient.from('students').select('id, name');
-          const matching = (bgStudents || []).filter(
-            (b) => b.name && (
-              b.name.toLowerCase().includes(fullName) ||
-              fullName.includes(b.name.toLowerCase()) ||
-              b.name.toLowerCase().includes((currentStudent.first_name || '').toLowerCase())
-            )
-          );
-
-          if (matching.length > 0) {
-            const matchingIds = matching.map((m) => m.id);
-            const { data: bgResults } = await boardGameClient
-              .from('game_results')
-              .select('score, level_completed')
-              .in('student_id', matchingIds);
-
-            if (bgResults && bgResults.length > 0) {
-              const maxScore = Math.max(...bgResults.map((r) => Number(r.score) || 0));
-              if (maxScore > 0) {
-                result.gameScore = maxScore;
-                result.gameStages = 5;
-              }
-            }
-          }
-        }
-      } catch (bgErr) {
-        // Safe fallback
-      }
-    }
-
-    // 4. ดึงจากตาราง survey_responses (ถ้ามี)
-    const { data: surveys } = await supabase
-      .from('survey_responses')
-      .select('id')
-      .eq('user_id', studentId)
-      .limit(1);
-
+    const surveys = surveysRes.data;
     if (surveys && surveys.length > 0) {
       result.surveyCompleted = true;
+    }
+
+    // ซิงค์คะแนนจากฐานข้อมูลบอร์ดเกมเฉพาะกรณีที่เรียนบทเรียนแล้วแต่ยังไม่มีคะแนนเกม (พร้อม timeout ป้องกันค้าง)
+    if ((result.gameScore === null || result.gameScore === 0) && result.completedLessons.length >= 1 && student) {
+      try {
+        await Promise.race([
+          (async () => {
+            const { createClient } = await import('@supabase/supabase-js');
+            const boardGameClient = createClient(
+              'https://mpquqdoccadpxjvufcud.supabase.co',
+              'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1wcXVxZG9jY2FkcHhqdnVmY3VkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU2NzMxMTQsImV4cCI6MjEwMTI0OTExNH0.9oc5PP4sNqkmZpTZJDvIQGf2-1c7WU-_AZQ0gBcNKCo'
+            );
+
+            const fullName = `${student.first_name || ''} ${student.last_name || ''}`.trim().toLowerCase();
+            if (!fullName) return;
+
+            const { data: bgStudents } = await boardGameClient.from('students').select('id, name');
+            const matching = (bgStudents || []).filter(
+              (b) => b.name && (
+                b.name.toLowerCase().includes(fullName) ||
+                fullName.includes(b.name.toLowerCase()) ||
+                (student.first_name && b.name.toLowerCase().includes(student.first_name.toLowerCase()))
+              )
+            );
+
+            if (matching.length > 0) {
+              const matchingIds = matching.map((m) => m.id);
+              const { data: bgResults } = await boardGameClient
+                .from('game_results')
+                .select('score, level_completed')
+                .in('student_id', matchingIds);
+
+              if (bgResults && bgResults.length > 0) {
+                const maxScore = Math.max(...bgResults.map((r) => Number(r.score) || 0));
+                if (maxScore > 0) {
+                  result.gameScore = maxScore;
+                  result.gameStages = 5;
+                }
+              }
+            }
+          })(),
+          new Promise((resolve) => setTimeout(resolve, 2000)),
+        ]);
+      } catch {
+        // Safe fallback
+      }
     }
 
     // คำนวณจำนวนเควสที่สำเร็จ

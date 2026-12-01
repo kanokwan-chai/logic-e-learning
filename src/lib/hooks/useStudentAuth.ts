@@ -10,8 +10,8 @@ import { useLearningStore } from '@/lib/store/useLearningStore';
  * - การป้องกันหน้า (route protection) ถูกจัดการที่ middleware แล้ว
  */
 export function useStudentAuth() {
-  const [isHydrated, setIsHydrated] = useState(false);
   const storeHydrated = useLearningStore((s) => s.isHydrated);
+  const [isHydrated, setIsHydrated] = useState(() => useLearningStore.getState().isHydrated);
 
   useEffect(() => {
     // ถ้า store hydrate แล้ว (จาก StudentActivityTracker) ก็ใช้ได้เลย
@@ -24,8 +24,8 @@ export function useStudentAuth() {
     const onHydrated = () => setIsHydrated(true);
     window.addEventListener('progress-hydrated', onHydrated);
 
-    // Fallback: ถ้า 3 วินาทีแล้วยังไม่ hydrate ก็ปล่อยผ่านไปก่อน
-    const fallback = setTimeout(() => setIsHydrated(true), 3000);
+    // Fallback: ถ้า 1.2 วินาทีแล้วยังไม่ hydrate ก็ปล่อยผ่านไปก่อนเพื่อไม่ให้หน้าค้าง
+    const fallback = setTimeout(() => setIsHydrated(true), 1200);
 
     return () => {
       window.removeEventListener('progress-hydrated', onHydrated);

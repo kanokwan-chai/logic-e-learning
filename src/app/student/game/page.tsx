@@ -18,7 +18,7 @@ import {
   MarioTopHUD,
   MarioGroundStrip,
 } from '@/components/ui/MarioSprites';
-import { playJumpSound, playPowerUpSound } from '@/lib/sound/marioSound';
+import { playJumpSound } from '@/lib/sound/marioSound';
 
 function hashEmailToNumber(email: string): number {
   let hash = 0;
@@ -41,17 +41,11 @@ export default function DigitalBoardGamePage() {
 
   const [googleUser, setGoogleUser] = useState<User | null>(null);
   const [realScore, setRealScore] = useState<number>(gameResult?.score || 0);
-  const [previewBypass, setPreviewBypass] = useState(false);
-
-  useEffect(() => {
-    if (typeof window !== 'undefined' && window.location.search.includes('preview=1')) {
-      setPreviewBypass(true);
-    }
-  }, []);
 
   useEffect(() => {
     async function loadUserAndScore() {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { session } } = await supabase.auth.getSession();
+      const user = session?.user;
       if (user) {
         setGoogleUser(user);
 
@@ -189,27 +183,17 @@ export default function DigitalBoardGamePage() {
                 <Loader2 className="w-8 h-8 animate-spin text-white" />
                 <p className="text-sm font-bold text-white">กำลังโหลดหน้าบอร์ดเกม...</p>
               </div>
-            ) : !isAllLessonsCompleted && !previewBypass ? (
+            ) : !isAllLessonsCompleted ? (
               <div className="bg-white border-4 border-black rounded-2xl shadow-[6px_6px_0_#000] max-w-xl mx-auto my-8 overflow-hidden">
                 <div className="bg-[#C84C0C] border-b-4 border-black px-5 py-3 flex items-center justify-between text-white">
                   <span className="font-bold text-sm">🔒 ด่านบอร์ดเกมยังล็อกอยู่!</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playPowerUpSound();
-                      setPreviewBypass(true);
-                    }}
-                    className="px-3.5 py-1 rounded-lg bg-[#80D010] hover:bg-[#9BE82B] border-2 border-black text-slate-900 text-xs font-bold cursor-pointer"
-                  >
-                    🍄 กดดูหน้าบอร์ดเกมทันที
-                  </button>
                 </div>
                 <div className="p-8 sm:p-10 bg-white text-center space-y-6">
                   <MarioCastle className="w-20 h-20 mx-auto" />
                   <div className="space-y-2">
                     <h2 className="text-2xl font-extrabold text-slate-900">บอร์ดเกมยังถูกล็อกอยู่! 🎮</h2>
                     <p className="text-sm text-slate-600 font-medium leading-relaxed max-w-md mx-auto">
-                      ต้องเคลียร์ด่านบทเรียนตรรกศาสตร์ให้ครบทุกบทก่อน จึงจะเข้าสู่ภารกิจ <strong>Digital Board Game</strong> ได้ค่ะ (หรือกดปุ่มเก็บเห็ดมุมขวาบนเพื่อดูตัวอย่าง)
+                      นักเรียนต้องศึกษาด่านบทเรียนตรรกศาสตร์ให้ครบทุกบทก่อน จึงจะปลดล็อกเข้าเล่นภารกิจ <strong>Digital Board Game</strong> ได้ค่ะ
                     </p>
                   </div>
 

@@ -27,10 +27,17 @@ export default function StudentActivityTracker() {
   const [userId, setUserId] = useState<string | null>(null);
   const lastActivityRef = useRef<string>('');
 
-  // 1. ดึง user ID จริงจาก Supabase
+  // 1. ดึง user ID จาก session ทันทีเพื่อลดเวลารอเครือข่าย
   useEffect(() => {
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (user?.id) setUserId(user.id);
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session?.user?.id) {
+        setUserId(session.user.id);
+      } else {
+        useLearningStore.setState({ isHydrated: true });
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('progress-hydrated'));
+        }
+      }
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -57,15 +64,21 @@ export default function StudentActivityTracker() {
     }
   }, [pathname, userId]);
 
-  // 3. Hydrate Progress Data from Supabase
+  // 3. Hydrate Progress Data from Supabase (Parallel)
   useEffect(() => {
     if (!userId) return;
 
     let isSubscribed = true;
 
     const initializeData = async () => {
-      const { data, error } = await supabase.from('students').select('progress_data').eq('id', userId).single();
-      
+      const [studentRes, testsRes] = await Promise.all([
+        supabase.from('students').select('progress_data').eq('id', userId).single(),
+        supabase.from('test_results').select('*').eq('student_id', userId).order('completed_at', { ascending: false }),
+      ]);
+
+      const { data, error } = studentRes;
+      const { data: dbTests } = testsRes;
+
       if (error && error.code === 'PGRST116') {
         if (window.location.pathname !== '/student/complete-profile') {
           window.location.href = '/student/complete-profile';
@@ -73,14 +86,22 @@ export default function StudentActivityTracker() {
         return;
       }
 
-      // Also check test_results table to ensure 100% score persistence
-      const { data: dbTests } = await supabase
-        .from('test_results')
-        .select('*')
-        .eq('student_id', userId)
-        .order('completed_at', { ascending: false });
+      const cleanDefaults = {
+        completedLessons: [],
+        preKnowledgeResult: null,
+        preSkillResult: null,
+        postKnowledgeResult: null,
+        postSkillResult: null,
+        gameResult: null,
+        surveyCompleted: false,
+        unlockedBadgeIds: [],
+        totalStudyTimeSec: 0,
+      };
 
-      let mergedProgress = { ...(data?.progress_data || {}) };
+      const mergedProgress: Record<string, any> = {
+        ...cleanDefaults,
+        ...(data?.progress_data || {}),
+      };
 
       if (dbTests && dbTests.length > 0) {
         for (const t of dbTests) {

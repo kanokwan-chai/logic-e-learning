@@ -47,8 +47,8 @@ export default function Navbar() {
       } catch (e) { }
     }
 
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (user) setGoogleUser(user);
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session?.user) setGoogleUser(session.user);
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange(async (_event, session) => {

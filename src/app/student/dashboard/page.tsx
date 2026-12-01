@@ -60,31 +60,28 @@ export default function StudentDashboardPage() {
 
     async function loadUser() {
       try {
-        const { data: { user } } = await supabase.auth.getUser();
+        const { data: { session } } = await supabase.auth.getSession();
+        const user = session?.user;
         if (!user) {
           setIsUserLoading(false);
           return;
         }
         const name = user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'นักเรียน';
         setDisplayName(name);
-
-        const { data: student } = await supabase
-          .from('students')
-          .select('number, class_name')
-          .eq('id', user.id)
-          .single();
-
-        if (student) {
-          setClassName(student.class_name);
-          setSeatNumber(String(student.number));
-        }
-
         setAvatarUrl(user.user_metadata?.custom_avatar || user.user_metadata?.avatar_url || user.user_metadata?.picture || '/images/logic-avatar.jpg?v=mario');
 
-        const data = await fetchStudentDashboardData(user.id);
-        setDbData(data);
+        const data = await Promise.race([
+          fetchStudentDashboardData(user.id),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
+        ]);
+
+        if (data) {
+          setDbData(data);
+          if (data.className) setClassName(data.className);
+          if (data.seatNumber) setSeatNumber(data.seatNumber);
+        }
       } catch {
-        // Offline / Paused Supabase fallback so dashboard still loads immediately!
+        // Safe fallback so dashboard never hangs
       }
       setIsUserLoading(false);
     }
@@ -224,13 +221,23 @@ export default function StudentDashboardPage() {
                   {/* Mario Action Pipe Buttons */}
                   <div className="flex flex-wrap items-center gap-3 pt-1">
                     <Link
-                      href={!isPreTestsDone ? '/student/tests/pre_knowledge' : !isAllLessonsCompleted ? '/student/lessons' : '/student/game'}
+                      href={
+                        preKnowledgeScore === null
+                          ? '/student/tests/pre_knowledge'
+                          : preSkillScore === null
+                            ? '/student/tests/pre_skill'
+                            : !isAllLessonsCompleted
+                              ? '/student/lessons'
+                              : '/student/game'
+                      }
                       onClick={() => playJumpSound()}
                       className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl bg-[#00A800] hover:bg-[#14C414] border-[3px] border-black shadow-[inset_0_3px_0_#80D010,4px_4px_0_#000] active:translate-y-0.5 text-white font-bold text-sm"
                     >
                       <MarioPipe className="w-5 h-6" />
-                      {!isPreTestsDone ? (
-                        <>มุดท่อไปทำ Pre-test 📝</>
+                      {preKnowledgeScore === null ? (
+                        <>มุดท่อไปทำ Pre-test (ความรู้) 📝</>
+                      ) : preSkillScore === null ? (
+                        <>มุดท่อไปทำ Pre-test (ทักษะ) ✏️</>
                       ) : !isAllLessonsCompleted ? (
                         <>ลุยด่านบทเรียนต่อ 📖</>
                       ) : (
@@ -238,11 +245,23 @@ export default function StudentDashboardPage() {
                       )}
                     </Link>
                     <Link
-                      href="/student/lessons?preview=1"
-                      onClick={() => playCoinSound()}
-                      className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl bg-[#F8B800] hover:bg-[#FFE047] border-[3px] border-black shadow-[inset_3px_3px_0_#FFE878,4px_4px_0_#000] active:translate-y-0.5 text-slate-900 font-bold text-sm"
+                      href={!isPreTestsDone ? '#' : '/student/lessons'}
+                      onClick={(e) => {
+                        if (!isPreTestsDone) {
+                          e.preventDefault();
+                          playBumpSound();
+                          setShowLockedAlert(true);
+                        } else {
+                          playCoinSound();
+                        }
+                      }}
+                      className={`inline-flex items-center gap-2 px-5 py-3.5 rounded-xl border-[3px] border-black font-bold text-sm ${
+                        !isPreTestsDone
+                          ? 'bg-slate-200 text-slate-500 border-dashed cursor-not-allowed'
+                          : 'bg-[#F8B800] hover:bg-[#FFE047] shadow-[inset_3px_3px_0_#FFE878,4px_4px_0_#000] active:translate-y-0.5 text-slate-900'
+                      }`}
                     >
-                      🍄 ดูด่านบทเรียน (Mario Map)
+                      {!isPreTestsDone ? <Lock className="w-4 h-4 text-[#C84C0C]" /> : '🍄'} ดูด่านบทเรียน (Mario Map)
                     </Link>
                   </div>
                 </div>
@@ -272,8 +291,22 @@ export default function StudentDashboardPage() {
                   <Link href="/student/dashboard" onClick={() => playCoinSound()} className="px-4 py-2 rounded-lg bg-[#F8B800] border-[3px] border-black shadow-[3px_3px_0_#000] font-extrabold text-xs text-black flex items-center gap-1.5">
                     <BookOpen className="w-4 h-4" /> สรุปผลผู้เล่น
                   </Link>
-                  <Link href="/student/lessons?preview=1" onClick={() => playCoinSound()} className="px-4 py-2 rounded-lg bg-[#00A800] border-[3px] border-black shadow-[3px_3px_0_#000] font-extrabold text-xs text-white flex items-center gap-1.5">
-                    🍄 ด่านบทเรียน
+                  <Link
+                    href={!isPreTestsDone ? '#' : '/student/lessons'}
+                    onClick={(e) => {
+                      if (!isPreTestsDone) {
+                        e.preventDefault();
+                        playBumpSound();
+                        setShowLockedAlert(true);
+                      } else {
+                        playCoinSound();
+                      }
+                    }}
+                    className={`px-4 py-2 rounded-lg border-[3px] border-black shadow-[3px_3px_0_#000] font-extrabold text-xs flex items-center gap-1.5 ${
+                      !isPreTestsDone ? 'bg-slate-200 text-slate-500 cursor-not-allowed' : 'bg-[#00A800] text-white'
+                    }`}
+                  >
+                    {!isPreTestsDone ? <Lock className="w-3.5 h-3.5 text-[#C84C0C]" /> : '🍄'} ด่านบทเรียน
                   </Link>
                   <Link href="/student/tests/pre_knowledge" onClick={() => playCoinSound()} className="px-4 py-2 rounded-lg bg-[#FFF8E7] hover:bg-[#FFD93D] border-[3px] border-black shadow-[3px_3px_0_#000] font-extrabold text-xs text-black flex items-center gap-1.5">
                     <FileCheck2 className="w-4 h-4 text-[#E52521]" /> แบบทดสอบ
@@ -348,29 +381,47 @@ export default function StudentDashboardPage() {
                     ) : (
                       publishedLessons.map((les, index) => {
                         const isCompleted = currentCompletedLessons.includes(les.id);
-                        const isLocked = quests[2].isLocked;
+                        const isLocked = !isPreTestsDone;
                         return (
                           <Link
                             key={les.id}
-                            href={isLocked ? `/student/lessons/${les.id}?preview=1` : `/student/lessons/${les.id}`}
-                            onClick={() => playJumpSound()}
-                            className={`flex items-center justify-between p-2.5 rounded-lg border-[2.5px] border-black transition-all ${
-                              isCompleted
-                                ? 'bg-[#D9F99D] text-black'
-                                : 'bg-white hover:bg-[#FEF08A] text-black shadow-[2px_2px_0_#000]'
+                            href={isLocked ? '#' : `/student/lessons/${les.id}`}
+                            onClick={(e) => {
+                              if (isLocked) {
+                                e.preventDefault();
+                                playBumpSound();
+                                setShowLockedAlert(true);
+                              } else {
+                                playJumpSound();
+                              }
+                            }}
+                            className={`flex items-center justify-between p-2.5 rounded-lg border-[2.5px] transition-all ${
+                              isLocked
+                                ? 'bg-slate-100 border-dashed border-slate-400 text-slate-500 cursor-not-allowed opacity-75'
+                                : isCompleted
+                                  ? 'bg-[#D9F99D] border-black text-black'
+                                  : 'bg-white hover:bg-[#FEF08A] border-black text-black shadow-[2px_2px_0_#000]'
                             }`}
                           >
                             <div className="flex items-center gap-2.5 min-w-0">
                               <span
                                 className={`px-1.5 py-0.5 rounded border-2 border-black font-arcade text-[9px] shrink-0 ${
-                                  isCompleted ? 'bg-[#80D010] text-black' : 'bg-[#F8B800] text-black'
+                                  isLocked
+                                    ? 'bg-slate-200 text-slate-600'
+                                    : isCompleted
+                                      ? 'bg-[#80D010] text-black'
+                                      : 'bg-[#F8B800] text-black'
                                 }`}
                               >
                                 {isCompleted ? '★' : `1-${index + 1}`}
                               </span>
                               <span className="text-xs font-extrabold truncate">{les.title}</span>
                             </div>
-                            <span className="font-arcade text-[9px] text-[#00A800] shrink-0 ml-1">▶</span>
+                            {isLocked ? (
+                              <Lock className="w-3.5 h-3.5 text-[#C84C0C] shrink-0 ml-1" />
+                            ) : (
+                              <span className="font-arcade text-[9px] text-[#00A800] shrink-0 ml-1">▶</span>
+                            )}
                           </Link>
                         );
                       })

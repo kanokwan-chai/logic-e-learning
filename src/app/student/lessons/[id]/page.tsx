@@ -32,7 +32,6 @@ import {
 import {
   playJumpSound,
   playPipeSound,
-  playPowerUpSound,
   playStageClearSound,
 } from '@/lib/sound/marioSound';
 
@@ -50,7 +49,6 @@ export default function LessonDetailPage({ params }: { params: Promise<{ id: str
   const isCompleted = lesson ? completedLessons.includes(lesson.id) : false;
   const { isHydrated } = useStudentAuth();
   const [canFinish, setCanFinish] = useState(true);
-  const [previewBypass, setPreviewBypass] = useState(false);
 
   const [coins, setCoins] = useState(5);
   const [score, setScore] = useState(500);
@@ -59,9 +57,6 @@ export default function LessonDetailPage({ params }: { params: Promise<{ id: str
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      if (window.location.search.includes('preview=1')) {
-        setPreviewBypass(true);
-      }
       setCoins(Number(localStorage.getItem('mario_coins') || '5'));
       setScore(Number(localStorage.getItem('mario_score') || '500'));
     }
@@ -89,8 +84,8 @@ export default function LessonDetailPage({ params }: { params: Promise<{ id: str
   const [googleUser, setGoogleUser] = useState<any>(null);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (user) setGoogleUser(user);
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session?.user) setGoogleUser(session.user);
     });
   }, []);
 
@@ -171,7 +166,7 @@ export default function LessonDetailPage({ params }: { params: Promise<{ id: str
     );
   }
 
-  if (!preSkillResult && !previewBypass) {
+  if (!preKnowledgeResult || !preSkillResult) {
     return (
       <div className="min-h-[calc(100vh-84px)] my-2 border-4 border-black rounded-2xl overflow-hidden shadow-[6px_6px_0_#000] md:flex md:h-[calc(100vh-96px)]">
         <StudentSidebar />
@@ -179,22 +174,12 @@ export default function LessonDetailPage({ params }: { params: Promise<{ id: str
           <div className="bg-white border-4 border-black rounded-2xl shadow-[6px_6px_0_#000] max-w-xl w-full overflow-hidden">
             <div className="bg-[#C84C0C] border-b-4 border-black px-5 py-3 flex items-center justify-between text-white">
               <span className="font-bold text-sm">🔒 ด่านนี้ยังล็อกอยู่!</span>
-              <button
-                type="button"
-                onClick={() => {
-                  playPowerUpSound();
-                  setPreviewBypass(true);
-                }}
-                className="px-3.5 py-1 rounded-lg bg-[#80D010] border-2 border-black text-slate-900 text-xs font-bold cursor-pointer"
-              >
-                🍄 เปิดโหมดดูด่านนี้ทันที
-              </button>
             </div>
             <div className="p-8 text-center space-y-5">
               <SuperMushroom className="w-16 h-16 mx-auto animate-bounce" />
               <h2 className="text-2xl font-extrabold text-slate-900">ด่านนี้ยังถูกล็อกอยู่!</h2>
               <p className="text-sm text-slate-600 leading-relaxed">
-                ต้องทำ <strong>แบบทดสอบวัดทักษะก่อนเรียน (Pre-test)</strong> ให้เสร็จก่อน หรือกดปุ่มเก็บเห็ดมุมขวาบนเพื่อดูตัวอย่างได้เลยค่ะ
+                นักเรียนต้องทำ <strong>แบบทดสอบก่อนเรียน (Pre-test)</strong> ทั้งด้านความรู้และด้านทักษะให้ครบก่อน จึงจะเข้าเรียนด่านนี้ได้ค่ะ
               </p>
               <Link
                 href={!preKnowledgeResult ? '/student/tests/pre_knowledge' : '/student/tests/pre_skill'}
@@ -221,7 +206,7 @@ export default function LessonDetailPage({ params }: { params: Promise<{ id: str
               <p className="font-bold">ไม่พบบทเรียนนี้</p>
               <p className="mt-0.5 text-slate-600">บทเรียนอาจยังไม่ได้รับการเผยแพร่จากครู</p>
               <Link
-                href={previewBypass ? '/student/lessons?preview=1' : '/student/lessons'}
+                href="/student/lessons"
                 onClick={() => playPipeSound()}
                 className="mt-3 inline-flex items-center gap-1.5 text-[#E52521] font-bold hover:underline"
               >
@@ -260,7 +245,7 @@ export default function LessonDetailPage({ params }: { params: Promise<{ id: str
           {/* Back Pipe Button */}
           <div className="flex items-center justify-between flex-wrap gap-3">
             <Link
-              href={previewBypass ? '/student/lessons?preview=1' : '/student/lessons'}
+              href="/student/lessons"
               onClick={() => playPipeSound()}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#00A800] hover:bg-[#14C414] border-[3px] border-black shadow-[inset_0_3px_0_#80D010,3px_3px_0_#000] active:translate-y-0.5 text-xs sm:text-sm font-bold text-white"
             >
@@ -482,7 +467,7 @@ export default function LessonDetailPage({ params }: { params: Promise<{ id: str
 
                   {(isCompleted || justCleared) && nextLesson && (
                     <Link
-                      href={`/student/lessons/${nextLesson.id}${previewBypass ? '?preview=1' : ''}`}
+                      href={`/student/lessons/${nextLesson.id}`}
                       onClick={() => playPipeSound()}
                       className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-[#00A800] hover:bg-[#14C414] border-[3px] border-black shadow-[inset_0_3px_0_#80D010,4px_4px_0_#000] text-white text-sm font-bold flex items-center justify-center gap-2"
                     >
