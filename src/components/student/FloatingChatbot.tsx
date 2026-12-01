@@ -11,6 +11,7 @@ interface Message {
   id: string;
   role: 'user' | 'assistant';
   content: string;
+  isError?: boolean;
 }
 
 export default function FloatingChatbot() {
@@ -46,10 +47,13 @@ export default function FloatingChatbot() {
     setIsLoading(true);
 
     try {
-      const history = messages.map(m => ({
-        role: m.role,
-        content: m.content
-      })).concat({ role: 'user', content: userMessage });
+      const history = messages
+        .filter(m => !m.isError)
+        .map(m => ({
+          role: m.role,
+          content: m.content,
+        }))
+        .concat({ role: 'user', content: userMessage });
 
       const response = await fetch('/api/chat', {
         method: 'POST',
@@ -60,7 +64,7 @@ export default function FloatingChatbot() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to fetch response');
+        throw new Error(data.error || 'เห็ดผู้ช่วย AI ตอบกลับไม่สำเร็จ กรุณาลองใหม่อีกครั้งนะครับ 🍄');
       }
 
       playCoinSound();
@@ -70,7 +74,8 @@ export default function FloatingChatbot() {
       setMessages(prev => [...prev, { 
         id: Date.now().toString(), 
         role: 'assistant', 
-        content: 'ขออภัยครับ ระบบเชื่อมต่อมีปัญหา (โปรดตรวจสอบว่าใส่ GEMINI_API_KEY ในไฟล์ .env.local แล้วหรือยัง)' 
+        isError: true,
+        content: error?.message || 'ขออภัยครับ สัญญาณเชื่อมต่อขัดข้องชั่วคราว ลองพิมพ์ถามใหม่อีกครั้งนะครับ 🍄'
       }]);
     } finally {
       setIsLoading(false);
